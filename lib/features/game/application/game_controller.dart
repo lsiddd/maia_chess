@@ -67,6 +67,12 @@ final stockfishWarmupEnabledProvider = Provider<bool>((ref) => false);
 /// Stockfish calculates hints and opponent plans. Attack highlights use
 /// geometric board analysis.
 class GameController extends Notifier<GameState> {
+  GameController({this.onOpeningMove});
+
+  // A table preview owns a separate controller. Only a legal move can ask
+  // the parent to start a real session with its own autosave and engines.
+  final void Function(NormalMove move)? onOpeningMove;
+
   static const _minimumMaiaReplyMs = 500;
   static const _maximumMaiaReplyMs = 1100;
 
@@ -123,6 +129,7 @@ class GameController extends Notifier<GameState> {
   /// Start a local two-player game and dispose engines from any previous AI
   /// game.
   Future<void> startTwoPlayers({
+    bool deferActivation = false,
     TimeControl timeControl = const TimeControl(),
   }) async {
     timeControl.validate();
@@ -134,6 +141,7 @@ class GameController extends Notifier<GameState> {
     if (!_isCurrentGame(generation)) return;
     _disposeInBackground(_disposeEngines());
     if (!_isCurrentGame(generation)) return;
+    _clockPaused = deferActivation;
     state = _withTimeControl(GameState.initial(), timeControl);
     if (await _beginPersistedGame() && _isCurrentGame(generation)) {
       _startClock();
@@ -149,8 +157,14 @@ class GameController extends Notifier<GameState> {
     bool campaignMode = false,
     TimeControl timeControl = const TimeControl(),
     GameStartRequest? request,
+    NormalMove? openingMove,
+    bool deferActivation = false,
   }) async {
     timeControl.validate();
+    if (openingMove != null &&
+        (humanSide != Side.white || !Chess.initial.isLegal(openingMove))) {
+      throw ArgumentError.value(openingMove, 'openingMove');
+    }
     DifficultyLevel.byRating(levelRating); // Validate before changing state.
     if (request?.isCancelled == true) return Future.value(false);
     _activeStart?.cancel();
@@ -178,6 +192,8 @@ class GameController extends Notifier<GameState> {
         timeControl: timeControl,
         generation: gameGeneration,
         request: startRequest,
+        openingMove: openingMove,
+        deferActivation: deferActivation,
       ),
     );
     void finish() {
@@ -185,10 +201,15 @@ class GameController extends Notifier<GameState> {
       if (identical(_activeStart, startRequest)) _activeStart = null;
     }
 
-    _gameStartTail = operation.then<void>(
-      (_) => finish(),
-      onError: (Object _, StackTrace _) => finish(),
-    );
+    _gameStartTail = operation.then<void>((started) {
+      finish();
+      if (started &&
+          !deferActivation &&
+          openingMove != null &&
+          _isCurrentGame(gameGeneration)) {
+        unawaited(_maybePlayAiTurn());
+      }
+    }, onError: (Object _, StackTrace _) => finish());
     return Future.any<bool>([
       operation,
       startRequest._cancellation.future.then((_) => false),
@@ -202,6 +223,8 @@ class GameController extends Notifier<GameState> {
     required TimeControl timeControl,
     required int generation,
     required GameStartRequest request,
+    required NormalMove? openingMove,
+    required bool deferActivation,
   }) async {
     bool active() => _isCurrentGame(generation) && !request.isCancelled;
     Future<T> cancellable<T>(Future<T> operation) => Future.any<T>([
@@ -233,7 +256,13 @@ class GameController extends Notifier<GameState> {
       await cancellable(_ensureEngineLoaded(levelRating, stillNeeded: active));
       if (!active()) return false;
       candidate = candidate.copyWith(startedAtUtc: DateTime.now().toUtc());
-      if (candidate.isAiTurn) {
+      if (openingMove != null) {
+        candidate = _stateAfterMove(
+          candidate,
+          openingMove,
+          actor: GameMoveActor.player,
+        );
+      } else if (candidate.isAiTurn) {
         final uci = await cancellable(
           _maia!.getMove(
             [candidate.position],
@@ -265,12 +294,15 @@ class GameController extends Notifier<GameState> {
       });
       persisted = true;
       if (!active()) return false;
+      _clockPaused = deferActivation;
       state = candidate;
       _startClock();
-      if (candidate.sanHistory.isNotEmpty) {
+      if (!deferActivation && candidate.sanHistory.isNotEmpty) {
         unawaited(ref.read(moveSoundPlayerProvider)(candidate.sanHistory.last));
       }
-      unawaited(_warmUpStockfish());
+      if (!deferActivation && !candidate.isAiTurn) {
+        unawaited(_warmUpStockfish());
+      }
       return true;
     } on GameStartCancelledException {
       return false;
@@ -293,7 +325,7 @@ class GameController extends Notifier<GameState> {
   /// intermediate FENs before exposing state. If only the human move was
   /// saved, Maia-3 responds once; an already saved Maia-3 reply is not
   /// duplicated.
-  Future<bool> restoreActiveGame() async {
+  Future<bool> restoreActiveGame({bool deferActivation = false}) async {
     _activeStart?.cancel();
     final generation = _invalidateCurrentGame();
     await _gameStartTail;
@@ -339,6 +371,7 @@ class GameController extends Notifier<GameState> {
     final aiSide = stored.levelRating == null
         ? null
         : stored.playerSide?.opposite;
+    _clockPaused = deferActivation;
     state = GameState(
       position: replayed.positions.last,
       positionHistory: replayed.positions
@@ -389,7 +422,7 @@ class GameController extends Notifier<GameState> {
       if (!_isCurrentGame(generation)) return false;
       state = state.copyWith(aiThinking: false);
       _startClock();
-      return _maybePlayAiTurn();
+      return deferActivation || await _maybePlayAiTurn();
     }
     _startClock();
     return true;
@@ -531,6 +564,12 @@ class GameController extends Notifier<GameState> {
     _settleClock();
     if (state.isGameOver) return;
     final next = _stateAfterMove(state, move, actor: actor);
+    if (onOpeningMove != null) {
+      state = next.copyWith(aiThinking: true);
+      unawaited(ref.read(moveSoundPlayerProvider)(next.sanHistory.last));
+      onOpeningMove!(move as NormalMove);
+      return;
+    }
     state = next;
     _startClock();
     unawaited(ref.read(moveSoundPlayerProvider)(next.sanHistory.last));
@@ -984,7 +1023,7 @@ class GameController extends Notifier<GameState> {
 
   /// Restart from the initial position, preserving local/AI mode, level, and
   /// campaign mode.
-  Future<void> reset() async {
+  Future<void> reset({bool redrawSide = false}) async {
     _activeStart?.cancel();
     _settleClock();
     final generation = _invalidateCurrentGame();
@@ -1003,7 +1042,9 @@ class GameController extends Notifier<GameState> {
     final previous = state;
     final candidate = _withTimeControl(GameState.initial(), state.timeControl)
         .copyWith(
-          aiSide: state.aiSide,
+          aiSide: redrawSide && state.aiSide != null
+              ? (_random.nextBool() ? Side.white : Side.black)
+              : state.aiSide,
           levelRating: state.levelRating,
           campaignMode: state.campaignMode,
           gameId: ref.read(gameIdFactoryProvider)(),
@@ -1517,6 +1558,29 @@ class GameController extends Notifier<GameState> {
         whiteTimeMs: control.enabled ? control.startingTimeMs : null,
         blackTimeMs: control.enabled ? control.startingTimeMs : null,
       );
+
+  /// Invalidate both delayed and in-flight replies before the app can be
+  /// suspended. The last persisted position is the one shown on return.
+  void suspendSession() {
+    if (_isDisposed || state.isGameOver) return;
+    setClockPaused(true);
+    _invalidateCurrentGame();
+    _maia?.cancel();
+    cancelOpponentThreats();
+    unawaited(cancelHint());
+    state = state.copyWith(aiThinking: false, clearSelection: true);
+  }
+
+  void activateSession({bool playOpeningSound = false}) {
+    if (_isDisposed || state.isGameOver) return;
+    setClockPaused(false);
+    if (playOpeningSound && state.sanHistory.length == 1) {
+      unawaited(ref.read(moveSoundPlayerProvider)(state.sanHistory.single));
+    }
+    if (state.engineError == null && state.isAiTurn) {
+      unawaited(_maybePlayAiTurn());
+    }
+  }
 
   /// Offline games pause while the app is backgrounded or the board is closed.
   /// Engine replies already in flight may finish, but do not consume paused time.
