@@ -39,16 +39,44 @@ updated after verified changes to `main`, daily at 06:17 UTC, or by manual night
 
 <table>
   <tr>
-    <td align="center" width="33%"><strong>Play immediately</strong></td>
-    <td align="center" width="33%"><strong>Meet your opponent</strong></td>
-    <td align="center" width="33%"><strong>Review key moves and evaluations</strong></td>
+    <th align="center" width="33%">Play the first move</th>
+    <th align="center" width="33%">Meet Maia</th>
+    <th align="center" width="33%">Resume a game</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/home-light.png" alt="Play tab with a pawn selected and two legal destinations" width="250"></td>
-    <td align="center"><img src="docs/images/setup-dark.png" alt="Maia profile with the rated head-to-head record, side and levels" width="250"></td>
-    <td align="center"><img src="docs/images/review.png" alt="Stockfish review showing the evaluation graph and Black's forced mate after 2. g4" width="250"></td>
+    <td align="center"><a href="docs/images/home-light.png"><img src="docs/images/home-light.png" alt="White’s e-pawn selected with e3 and e4 highlighted on the Play tab" width="100%"></a></td>
+    <td align="center"><a href="docs/images/setup-dark.png"><img src="docs/images/setup-dark.png" alt="Maia 1100 with two rated games, a win and a draw, and Random selected" width="100%"></a></td>
+    <td align="center"><a href="docs/images/resume.png"><img src="docs/images/resume.png" alt="Saved position after 12…Nd7 with both clocks paused and the Continue button" width="100%"></a></td>
+  </tr>
+  <tr>
+    <th align="center" width="33%">Play against Maia</th>
+    <th align="center" width="33%">Explore Maia’s plans</th>
+    <th align="center" width="33%">Review a mistake</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/images/game.png"><img src="docs/images/game.png" alt="White to move against Maia 1100 with both clocks and training tools visible" width="100%"></a></td>
+    <td align="center"><a href="docs/images/plans.png"><img src="docs/images/plans.png" alt="Arrows show possible moves for Black’s bishop and queen" width="100%"></a></td>
+    <td align="center"><a href="docs/images/review.png"><img src="docs/images/review.png" alt="Stockfish shows how Black can force mate after 2. g4" width="100%"></a></td>
   </tr>
 </table>
+
+<details>
+<summary>Campaign, game history and performance</summary>
+
+<table>
+  <tr>
+    <th align="center" width="33%">Climb the campaign</th>
+    <th align="center" width="33%">Revisit games</th>
+    <th align="center" width="33%">Track your rating</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/images/campaign.png"><img src="docs/images/campaign.png" alt="Campaign progress with Maia 600 unlocked and the next two levels locked" width="100%"></a></td>
+    <td align="center"><a href="docs/images/library.png"><img src="docs/images/library.png" alt="Games tab with a saved position and completed games available for replay" width="100%"></a></td>
+    <td align="center"><a href="docs/images/stats.png"><img src="docs/images/stats.png" alt="Performance chart, winning streaks and rated results by Maia level" width="100%"></a></td>
+  </tr>
+</table>
+
+</details>
 
 ## Why Maia?
 
