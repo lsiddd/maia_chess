@@ -30,7 +30,7 @@ You'll need **Android 7.0 or newer on a 64-bit ARM device (ARM64)**. The Maia-3 
 1. Open the download page and select the `.apk` file under **Assets**.
 2. Open the downloaded file. If Android asks, allow installation from your
    browser or file manager, then tap **Install**.
-3. Launch **Maia Chess** and choose a mode. You're ready to play.
+3. Open **Maia Chess** to see the board.
 
 Want the newest development build? [Try the nightly](https://github.com/lsiddd/maia_chess/releases/tag/nightly),
 updated after verified changes to `main`, daily at 06:17 UTC, or by manual nightly dispatch.
@@ -39,13 +39,13 @@ updated after verified changes to `main`, daily at 06:17 UTC, or by manual night
 
 <table>
   <tr>
-    <td align="center" width="33%"><strong>Play and practise</strong></td>
-    <td align="center" width="33%"><strong>Climb the campaign</strong></td>
+    <td align="center" width="33%"><strong>Play immediately</strong></td>
+    <td align="center" width="33%"><strong>Meet your opponent</strong></td>
     <td align="center" width="33%"><strong>Review key moves and evaluations</strong></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/game.png" alt="Local game with the chessboard, move history, and practice toolbar" width="250"></td>
-    <td align="center"><img src="docs/images/campaign.png" alt="Maia campaign showing the first level and the path to higher opponents" width="250"></td>
+    <td align="center"><img src="docs/images/home-light.png" alt="Play tab with a pawn selected and two legal destinations" width="250"></td>
+    <td align="center"><img src="docs/images/setup-dark.png" alt="Maia profile with the rated head-to-head record, side and levels" width="250"></td>
     <td align="center"><img src="docs/images/review.png" alt="Stockfish review showing the evaluation graph and Black's forced mate after 2. g4" width="250"></td>
   </tr>
 </table>
@@ -64,19 +64,24 @@ predict the moves a person at that level is likely to play. [Maia-3 project](htt
 | 🤝 Play with a friend | Two players, one phone. Tap or drag pieces and rotate the board. |
 | 📚 Revisit a game | Resume your autosave, replay saved games, and import or share PGN files. |
 | 📈 Follow your progress | See your personal in-app rating, winning streaks, and results by Maia level. |
-| 🎨 Set the mood | Pick a light, dark, or system theme and one of four Lichess board colours. |
+| 🎨 Set the mood | Pick a light, dark, or system theme and one of four tonal board palettes. |
 
 ## Your first game
 
-From the home screen, choose how you'd like to play:
-
-- Choose **Free play against Maia-3**, pick your colour and an opponent from
-  600 to 2600, then tap **Start game**.
-- **Maia-3 campaign** starts at level 600. Choose White, Black, or Random in **Game setup**.
-  Win two rated games as White and two as Black at each level to unlock the
-  next opponent. Campaign games disable hints, attacks, plans, and undo.
-- **Play (2 local players):** share the phone with a friend and take turns on
-  the same board.
+- **Play** opens on a ready board. With White, your first legal move starts
+  the game. With Black, tap **Play as Black** to watch Maia open. Selecting
+  a piece alone creates no game.
+- Tap **Maia** or the side and time controls to choose a level from 600 to
+  2600. **Apply** remembers the level and clock. The initial defaults are 600
+  and unlimited time. A new match draws your colour again, including a rematch.
+  You can choose White or Black for one game.
+- **Campaign** starts at level 600. Choose a colour or keep Random in **Game
+  setup**. Win two rated games as White and two as Black at each level to
+  unlock the next opponent. Campaign games disable hints, attacks, plans and undo.
+- **Games** includes replay, PGN, filters and **My performance**. Maia's
+  profile links to your rated games against that level, including campaign
+  games. Assisted games stay in the library and do not affect this score.
+- **More** includes local two-player games, appearance and credits.
 
 Tap a piece and its destination, or drag it to a legal square. Use **More** to
 rotate the board, save the game, or change its appearance.
@@ -94,8 +99,9 @@ background the app, and resume with the saved balances. Restart and rematch
 keep the time control. Undo retains the remaining time without a refund.
 
 The app keeps one ongoing game and saves it automatically after each move.
-Tap **Continue saved game** to pick up where you left off. Starting a new game
-replaces the autosave after you confirm.
+The table shows the saved position, last move and remaining time. Tap
+**Continue** to resume any mode, including after backgrounding the app.
+Starting a new game replaces the autosave after confirmation.
 
 **More → Resign** ends the game after confirmation. Against Maia-3, you can
 resign on either turn; in local play, the side to move resigns. The result stays
@@ -109,7 +115,7 @@ The toolbar keeps useful tools within reach:
 | --- | --- |
 | **Undo** | Try a different idea. Against Maia, return to your previous decision; in local play, take back one move. |
 | **Hint** | An amber outline marks the piece Stockfish suggests moving. Work out where you'd like to play it. |
-| **Attacks** | Spot attacked pieces: orange for pieces without geometric defence, double blue for defended pieces. Use **More** to show your pieces only or both sides. |
+| **Attacks** | Spot attacked pieces: a single border for pieces without geometric defence and a double border for defended pieces. Use **More** to show your pieces only or both sides. |
 | **Plans** | Explore up to three possible opponent continuations. Tap the counter to cycle through them. |
 | **More** | Rotate, restart, resign, save, customise the board, or open the tool guide. |
 
@@ -120,7 +126,7 @@ local two-player games.
 
 ### Keep a chess notebook
 
-Open **Saved games and PGN** to replay your games move by move. Import a PGN
+Open **Games** to replay your games move by move. Import a PGN
 from your files, or export a game to share it with a friend or open it in another
 chess app. During a live game, tap the move history to review the position;
 **Current position** brings you back to play.
@@ -143,10 +149,12 @@ streaks, and results against each Maia level.
 
 ## Your board, your pace
 
-Choose **Appearance** from the palette icon on the home screen or from the
+Choose **Appearance** from the **More** tab or from the
 in-game **More** menu. Match the app to your phone's theme, or select light or
-dark mode. Choose a **Brown**, **Blue**, **Green**, or **Purple** board with
+dark mode. Choose a **Amber**, **Azure**, **Sage**, or **Violet** board with
 Cburnett pieces. Your settings also carry over to game replays.
+Material 3 uses system colours on supported Android devices and a violet seed
+elsewhere. The board tones stay independent of the system palette.
 
 The board works in portrait and landscape, supports tap and drag controls,
 and includes square labels and accessibility announcements. The screen stays
@@ -252,8 +260,7 @@ or any later version (`AGPL-3.0-or-later`)**. See [LICENSE](LICENSE).
 Built with the work of the [Maia researchers](https://github.com/CSSLab/maia3),
 [ONNX Runtime](https://github.com/microsoft/onnxruntime),
 [Stockfish](https://github.com/official-stockfish/Stockfish), and
-[dartchess](https://github.com/lichess-org/dartchess). Board themes come from
-Lichess and pirouetti; the piece set is by Colin M. L. Burnett.
+[dartchess](https://github.com/lichess-org/dartchess). The piece set is by Colin M. L. Burnett.
 
 Third-party components retain their original licences. See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for their attribution and terms.

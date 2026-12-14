@@ -3,8 +3,11 @@
 ## Components
 
 `lib/main.dart` registers bundled asset licences and creates the Riverpod
-`ProviderScope`. `MaiaChessApp` watches stored appearance settings, and the home
-screen opens campaign, free play, local play, statistics, or the game library.
+`ProviderScope`. `MaiaChessApp` combines the stored appearance with Material 3
+system colours or a violet seed. The board uses a separate tonal palette.
+The Play, Campaign, Games and More destinations retain their state across
+navigation and rotation. At 600 logical pixels the bottom bar becomes a rail.
+Live games open above the navigation shell.
 Controllers use repository and engine contracts rather than constructing those
 dependencies inside presentation widgets.
 
@@ -34,8 +37,12 @@ restores, engine replies, hints, and plans. Writes are queued in order by `GameP
 promotion cannot apply its result after a restart or another position change.
 The home screen blocks duplicate opening requests before the first await.
 
-AI starts prepare a separate candidate, including Maia's opening move, before
-replacing the autosave. Leaving the setup screen cancels preparation. The
+A fresh table draws the human side once. A scoped preview controller accepts
+White's first legal tap or drag without writing selections to the database.
+Black has an explicit start button. The real controller commits a candidate
+including the opening move before replacing the autosave. The live route
+defers clocks, any pending reply and Maia's opening animation and sound until
+the board is visible. Leaving the setup screen cancels preparation. The
 replacement transaction checks cancellation after its writes and rolls back
 if needed. Once the final commit check accepts the candidate, back navigation
 waits for the commit to finish. Startup and cleanup are serialised so cancelled
@@ -114,7 +121,7 @@ reduce memory use with the 79M model. A Stockfish failure does not dispose Maia-
 ## Storage and eligibility
 
 SQLite lives in `maia_chess.sqlite` in the application documents directory and
-runs through `NativeDatabase.createInBackground`. Schema version 7 contains
+runs through `NativeDatabase.createInBackground`. Schema version 8 contains
 `games`, `game_moves`, `difficulty_progress`, `rating_history`, and `app_settings`.
 Foreign keys are enabled; deleting a game cascades to its moves and rating rows.
 Opening the database also ensures a library index on modification time and ID.
@@ -129,9 +136,10 @@ executor and notifications with a worker. Unrated deletion needs no rebuild.
 Game reads hydrate metadata and moves within one read transaction. Reactive
 reads subscribe to updates before the initial snapshot and observe both tables.
 The library shows pages of 50 games, reading one extra row to determine whether
-another page exists. The UI summary projection uses one SELECT and an indexed
-move count without
-loading move/FEN/PGN payloads; full snapshots are fetched on demand. The repository's
+another page exists. Opponent, result and rated filters run before pagination.
+Library summaries use an indexed move count without fetching move, FEN or PGN
+payloads. Only the active summary includes the current FEN, clock balances
+and last UCI/SAN. Continue loads and validates the full snapshot. The repository's
 unbounded `watchLibrary()` remains available for existing callers. Library and
 statistics providers dispose their subscriptions when unused.
 
@@ -163,7 +171,8 @@ play as the default. For 0+increment, each side starts with one increment.
 `gameClockProvider`, so the board is not rebuilt on every tick. Balances are
 checkpointed on moves, undo, save, backgrounding, and leaving the board. Engine
 startup and time away from the game are excluded. Engine failures pause the
-clock until retry. An in-flight reply can finish while paused.
+clock until retry. Backgrounding the app invalidates in-flight replies. All
+three modes require Continue to restart after backgrounding or opening a save.
 
 Flag fall is checked both on ticks and immediately before a move, invalidates
 pending engine/promotion results, and persists completion through the normal
@@ -171,5 +180,9 @@ statistics/campaign transaction. Insufficient material for the opponent gives
 a draw. Undo keeps current balances; restart restores the chosen initial time.
 Schema 6 adds `games.increment_ms` with a zero default for older autosaves;
 PGN export records `TimeControl` and time-forfeit termination.
-Settings currently expose app theme, board theme, attack visibility, and its
-own-pieces filter. The only selectable piece set is Cburnett.
+Schema 8 adds free-play rating and increment to settings and reuses the clock
+toggle and minutes. Upgrading recovers those values from the latest free-play
+Maia game, including assisted games, and preserves campaign progress. Side
+overrides apply for one game only. The autosave always records the actual
+side. Settings also include app theme, board theme, attack visibility and the
+own-pieces filter. The piece set is Cburnett.
