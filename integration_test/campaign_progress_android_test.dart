@@ -107,10 +107,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Climb through all 16 Maia-3 levels'), findsOneWidget);
-        final level800 = find.text('Maia-3 800');
+        final level800 = find.text('Maia · 800');
         await tester.scrollUntilVisible(level800, 150);
         expect(level800, findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Maia-3 600'), 150);
+        await tester.scrollUntilVisible(find.text('Maia · 600'), 150);
         expect(find.text('Level completed'), findsOneWidget);
         expect(find.text('Play again'), findsOneWidget);
 

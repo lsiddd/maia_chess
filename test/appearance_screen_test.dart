@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:maia_chess/core/theming/board_theme.dart';
 import 'package:maia_chess/data/providers.dart';
+import 'package:maia_chess/features/stats/domain/player_stats.dart';
 import 'package:maia_chess/data/repositories/settings_repository.dart';
 import 'package:maia_chess/features/settings/presentation/appearance_screen.dart';
 import 'package:maia_chess/main.dart';
@@ -31,13 +32,19 @@ void main() {
         ProviderScope(
           overrides: [
             activeGameProvider.overrideWith((ref) => Stream.value(null)),
+            opponentRecordProvider.overrideWith(
+              (ref, level) =>
+                  Stream.value((score: const LevelResults(), lastResult: null)),
+            ),
             settingsRepositoryProvider.overrideWithValue(repository),
           ],
           child: const MaiaChessApp(),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Appearance'));
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Appearance'));
       await tester.pumpAndSettle();
 
       final blue = find.byKey(const ValueKey('board-theme-blue'));
@@ -58,12 +65,10 @@ void main() {
         scrollable: _appearanceScrollable(),
       );
       await tester.pumpAndSettle();
-      final background = tester.widget<Image>(
+      final background = tester.widget<BoardSurface>(
         find.byKey(const Key('chess-board-background')),
       );
-      final image =
-          (background.image as ResizeImage).imageProvider as AssetImage;
-      expect(image.assetName, BoardTheme.blue.assetPath);
+      expect(background.theme, BoardTheme.blue);
 
       final selector = find.byKey(const ValueKey('select-theme-dark'));
       await tester.scrollUntilVisible(
@@ -79,7 +84,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Appearance'));
+      await tester.tap(find.text('Appearance'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('theme-mode-dark')),
@@ -112,14 +117,14 @@ void main() {
       scrollable: _appearanceScrollable(),
     );
     await tester.pumpAndSettle();
-    final node = tester.getSemantics(find.bySemanticsLabel('Blue board'));
+    final node = tester.getSemantics(find.bySemanticsLabel('Azure board'));
     expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     node.owner!.performAction(node.id, SemanticsAction.tap);
     await tester.pumpAndSettle();
     expect(repository.settings.boardTheme, BoardTheme.blue);
     expect(
       tester
-          .getSemantics(find.bySemanticsLabel('Blue board'))
+          .getSemantics(find.bySemanticsLabel('Azure board'))
           .flagsCollection
           .isSelected,
       Tristate.isTrue,
@@ -167,6 +172,10 @@ void main() {
       ProviderScope(
         overrides: [
           activeGameProvider.overrideWith((ref) => Stream.value(null)),
+          opponentRecordProvider.overrideWith(
+            (ref, level) =>
+                Stream.value((score: const LevelResults(), lastResult: null)),
+          ),
           settingsRepositoryProvider.overrideWithValue(repository),
         ],
         child: MaterialApp(

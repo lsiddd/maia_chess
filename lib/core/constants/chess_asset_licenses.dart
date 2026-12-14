@@ -13,8 +13,8 @@ void registerChessAssetLicenses() {
       'Cburnett chess pieces',
     ], await rootBundle.loadString('assets/chess_pieces/LICENSE-GPL-2.0.txt'));
     yield LicenseEntryWithLineBreaks(const [
-      'Lichess board themes',
-    ], await rootBundle.loadString('assets/chess_boards/LICENSE-AGPL-3.0.txt'));
+      'Roboto Flex',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
     yield const LicenseEntryWithLineBreaks(
       ['Lichess Standard move and capture sounds'],
       'Copyright 2000, Sounddogs.com. '

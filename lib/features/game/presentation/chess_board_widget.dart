@@ -33,10 +33,12 @@ class ChessBoardWidget extends ConsumerStatefulWidget {
     this.threats = const [],
     this.hintSquare,
     this.attackedSide,
+    this.holdOpening = false,
   });
 
   final Square? hintSquare;
   final Side? attackedSide;
+  final bool holdOpening;
   final bool showAttackedPieces;
   final List<OpponentThreat> threats;
 
@@ -157,6 +159,21 @@ class _ChessBoardWidgetState extends ConsumerState<ChessBoardWidget>
   @override
   void didUpdateWidget(covariant ChessBoardWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.holdOpening && !widget.holdOpening) {
+      final game = ref.read(gameControllerProvider);
+      if (game.uciHistory.length == 1) {
+        final move = Move.parse(game.uciHistory.single);
+        if (move is NormalMove) {
+          final piece = game.position.board.pieceAt(move.to);
+          if (piece != null) {
+            _startSlide(fromSquare: move.from, to: move.to, piece: piece);
+            unawaited(
+              playMoveHaptic(classifyMoveFeedback(game.sanHistory.single)),
+            );
+          }
+        }
+      }
+    }
     if (oldWidget.orientation != widget.orientation) _cancelInteraction();
   }
 
@@ -204,6 +221,12 @@ class _ChessBoardWidgetState extends ConsumerState<ChessBoardWidget>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(gameControllerProvider);
+    if (widget.holdOpening) {
+      return StaticChessBoardWidget(
+        position: Chess.initial,
+        orientation: widget.orientation,
+      );
+    }
     final controller = ref.read(gameControllerProvider.notifier);
     if (widget.showAttackedPieces &&
         !identical(_attackPosition, state.position)) {
@@ -700,14 +723,18 @@ class _ChessBoardWidgetState extends ConsumerState<ChessBoardWidget>
                               key: const Key('board-drag-target'),
                               decoration: BoxDecoration(
                                 border: Border.all(
-                                  color: Colors.white,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primaryContainer,
                                   width: 2,
                                 ),
                               ),
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
                                   border: Border.all(
-                                    color: Colors.black87,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimaryContainer,
                                     width: 2,
                                   ),
                                 ),
@@ -770,17 +797,8 @@ class _BoardBackground extends StatelessWidget {
   final BoardTheme boardTheme;
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: Image.asset(
-      boardTheme.assetPath,
-      key: const Key('chess-board-background'),
-      fit: BoxFit.fill,
-      cacheWidth: 1024,
-      filterQuality: FilterQuality.none,
-      gaplessPlayback: true,
-      excludeFromSemantics: true,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      BoardSurface(boardTheme, key: const Key('chess-board-background'));
 }
 
 /// Fit the board to the smallest finite parent axis. In a vertical list,
@@ -939,20 +957,6 @@ Offset _squareTopLeft(Square square, Side orientation, double cellSize) {
   return Offset(displayCol * cellSize, displayRow * cellSize);
 }
 
-/// Highlights over board assets using Lichess-style colours.
-abstract final class _BoardColors {
-  static const selectionTint = Color(0x8014551E);
-
-  // Yellow-green highlight for the last move origin and destination.
-  static const lastMoveTint = Color(0x699BC700);
-  static const greenBoardLastMoveTint = Color(0x69009BC7);
-
-  // Red radial glow behind a king in check, fading with AnimatedOpacity like
-  // legal-move indicators.
-  static const checkGlowCenter = Color(0xB3F44336);
-  static const checkGlowEdge = Color(0x00F44336);
-}
-
 class _SquareVisual extends StatelessWidget {
   const _SquareVisual({
     super.key,
@@ -988,14 +992,14 @@ class _SquareVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var squareColor = Colors.transparent;
-    if (isLastMove) {
-      squareColor = BoardAppearance.of(context).boardTheme == BoardTheme.green
-          ? _BoardColors.greenBoardLastMoveTint
-          : _BoardColors.lastMoveTint;
-    }
+    final board = BoardAppearance.of(context).boardTheme;
+    final colors = Theme.of(context).colorScheme;
+    final selection = board.ink.withValues(alpha: .42);
+    var squareColor = isLastMove
+        ? board.highlight.withValues(alpha: .82)
+        : Colors.transparent;
     if (isSelected) {
-      squareColor = Color.alphaBlend(_BoardColors.selectionTint, squareColor);
+      squareColor = Color.alphaBlend(selection, squareColor);
     }
 
     return SizedBox.expand(
@@ -1018,12 +1022,12 @@ class _SquareVisual extends StatelessWidget {
                     : AppMotion.medium,
                 curve: AppMotion.curve,
                 opacity: isCheck ? 1 : 0,
-                child: const DecoratedBox(
+                child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
                       colors: [
-                        _BoardColors.checkGlowCenter,
-                        _BoardColors.checkGlowEdge,
+                        colors.error.withValues(alpha: .95),
+                        colors.error.withValues(alpha: 0),
                       ],
                     ),
                   ),
@@ -1066,9 +1070,7 @@ class _SquareVisual extends StatelessWidget {
                     margin: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       border: Border.all(
-                        color: defended
-                            ? const Color(0xFF1565C0)
-                            : const Color(0xFFC45500),
+                        color: defended ? board.ink : colors.error,
                         width: 3,
                       ),
                       borderRadius: BorderRadius.circular(defended ? 8 : 0),
@@ -1077,9 +1079,7 @@ class _SquareVisual extends StatelessWidget {
                         ? Container(
                             margin: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
-                              border: Border.all(
-                                color: const Color(0xFF1565C0),
-                              ),
+                              border: Border.all(color: board.ink),
                               borderRadius: BorderRadius.circular(3),
                             ),
                           )
@@ -1094,10 +1094,7 @@ class _SquareVisual extends StatelessWidget {
                     key: const Key('hint-origin-indicator'),
                     margin: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
-                      border: Border.all(
-                        color: const Color(0xFFFFB300),
-                        width: 4,
-                      ),
+                      border: Border.all(color: colors.tertiary, width: 4),
                       borderRadius: BorderRadius.circular(6),
                     ),
                   ),
@@ -1117,11 +1114,9 @@ class _SquareVisual extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: piece == null
-                          ? _BoardColors.selectionTint
-                          : Colors.transparent,
+                      color: piece == null ? selection : Colors.transparent,
                       border: piece != null
-                          ? Border.all(color: const Color(0x4D145500), width: 3)
+                          ? Border.all(color: selection, width: 3)
                           : null,
                     ),
                   ),

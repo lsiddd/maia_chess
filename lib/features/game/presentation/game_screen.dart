@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../core/theming/app_page_route.dart';
@@ -8,6 +9,7 @@ import '../../../core/theming/app_theme.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/game_repository.dart';
 import '../../../data/repositories/settings_repository.dart';
+import '../../difficulty/presentation/opponent.dart';
 import '../../hints/application/visual_hint_controller.dart';
 import '../../history/domain/game_replayer.dart';
 import '../../review/presentation/game_review_screen.dart';
@@ -22,7 +24,8 @@ import 'game_toolbar.dart';
 import 'game_clocks.dart';
 
 class GameScreen extends ConsumerStatefulWidget {
-  const GameScreen({super.key});
+  const GameScreen({super.key, this.animateOpening = false});
+  final bool animateOpening;
   @override
   ConsumerState<GameScreen> createState() => _GameScreenState();
 }
@@ -32,6 +35,20 @@ class _GameScreenState extends ConsumerState<GameScreen>
   late final GameController _controller;
   late final LiveThreatController _plans;
   bool _flipped = false;
+  bool _paused = false;
+  late bool _opening = widget.animateOpening;
+  Animation<double>? _routeAnimation;
+
+  void _whenVisible(AnimationStatus status) {
+    if (status != AnimationStatus.completed || !mounted) return;
+    _routeAnimation?.removeStatusListener(_whenVisible);
+    _routeAnimation = null;
+    if (_paused || _appearanceOpen) return;
+    final opening = _opening;
+    if (opening) setState(() => _opening = false);
+    _controller.activateSession(playOpeningSound: opening);
+  }
+
   bool _savingSettings = false;
   bool _appearanceOpen = false;
   bool _postGameActionPending = false;
@@ -51,16 +68,41 @@ class _GameScreenState extends ConsumerState<GameScreen>
     }, fireImmediately: true);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _controller.setClockPaused(false);
+      if (!mounted) return;
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (lifecycle == AppLifecycleState.paused ||
+          lifecycle == AppLifecycleState.hidden) {
+        didChangeAppLifecycleState(lifecycle!);
+        return;
+      }
+      _routeAnimation = ModalRoute.of(context)?.animation;
+      if (_routeAnimation == null ||
+          _routeAnimation!.isCompleted ||
+          MediaQuery.disableAnimationsOf(context)) {
+        _whenVisible(AnimationStatus.completed);
+      } else {
+        _routeAnimation!.addStatusListener(_whenVisible);
+      }
     });
     unawaited(WakelockPlus.enable());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _plans.setPaused(state != AppLifecycleState.resumed);
+    if (!_paused &&
+        (state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden) &&
+        !ref.read(gameControllerProvider).isGameOver) {
+      setState(() => _paused = true);
+      _controller.suspendSession();
+      unawaited(WakelockPlus.disable());
+    }
+    _plans.setPaused(_paused || state != AppLifecycleState.resumed);
     _controller.setClockPaused(
-      state != AppLifecycleState.resumed || _appearanceOpen,
+      _paused ||
+          state != AppLifecycleState.resumed ||
+          _appearanceOpen ||
+          _routeAnimation != null,
     );
     if (state != AppLifecycleState.resumed) {
       ref.read(visualHintProvider.notifier).clear();
@@ -71,6 +113,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
 
   @override
   void dispose() {
+    _routeAnimation?.removeStatusListener(_whenVisible);
     _controller.releaseAfterNavigation();
     _noticeTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -148,6 +191,56 @@ class _GameScreenState extends ConsumerState<GameScreen>
         ref.watch(appSettingsProvider).valueOrNull ?? const StoredAppSettings();
     final base = game.aiSide?.opposite ?? Side.white;
     final orientation = _flipped ? base.opposite : base;
+    if (_paused) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Game paused')),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 580),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      game.position.turn == Side.white
+                          ? 'White to move'
+                          : 'Black to move',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    StaticChessBoardWidget(
+                      position: game.position,
+                      orientation: orientation,
+                      lastMove: game.uciHistory.isEmpty
+                          ? null
+                          : Move.parse(game.uciHistory.last) as NormalMove?,
+                    ),
+                    if (game.clockEnabled) GameClocks(orientation: orientation),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () {
+                        setState(() => _paused = false);
+                        _plans.setPaused(false);
+                        unawaited(WakelockPlus.enable());
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted && !_paused) {
+                            _whenVisible(AnimationStatus.completed);
+                          }
+                        });
+                      },
+                      icon: const Icon(Symbols.play_arrow_rounded),
+                      label: const Text('Continue'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final showAttacks = game.allowsAssistance && settings.showAttackedPieces;
     final candidates = game.allowsAssistance
         ? plans.result?.threats ?? const []
@@ -192,7 +285,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
       tools: [
         GameToolButton(
           label: 'Undo',
-          icon: Icons.undo,
+          icon: Symbols.undo_rounded,
           tooltip: game.allowsAssistance ? null : 'Undo · $campaignToolTip',
           onPressed: game.canUndo && !busy && !game.isGameOver
               ? _controller.undo
@@ -201,7 +294,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
         GameToolButton(
           key: const Key('hint-button'),
           label: 'Hint',
-          icon: Icons.lightbulb_outline,
+          icon: Symbols.lightbulb_rounded,
           active: game.allowsAssistance && hint != null,
           loading: game.allowsAssistance && game.hintThinking,
           tooltip: game.allowsAssistance
@@ -216,7 +309,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
         GameToolButton(
           key: const Key('toggle-attacked-pieces'),
           label: 'Attacks',
-          icon: Icons.crop_free,
+          icon: Symbols.crop_free_rounded,
           active: showAttacks,
           tooltip: game.allowsAssistance ? null : 'Attacks · $campaignToolTip',
           onPressed: !game.allowsAssistance || _savingSettings
@@ -231,7 +324,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
         GameToolButton(
           key: const Key('show-opponent-threats'),
           label: 'Plans',
-          icon: Icons.trending_up,
+          icon: Symbols.trending_up_rounded,
           tooltip: game.allowsAssistance
               ? 'Opponent plans'
               : 'Plans · $campaignToolTip',
@@ -250,7 +343,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
       ],
       more: GameToolButton(
         label: 'More',
-        icon: Icons.more_horiz,
+        icon: Symbols.more_horiz_rounded,
         onPressed: _more,
       ),
     );
@@ -258,6 +351,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640, maxHeight: 640),
         child: ChessBoardWidget(
+          holdOpening: _opening,
           orientation: orientation,
           showAttackedPieces: showAttacks,
           attackedSide: settings.ownAttackedPiecesOnly
@@ -298,10 +392,22 @@ class _GameScreenState extends ConsumerState<GameScreen>
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: MediaQuery.sizeOf(context).height < 500 ? 48 : 56,
-        title: Text(
-          game.aiSide == null ? 'Local game' : 'Maia-3 ${game.levelRating}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        title: Row(
+          children: [
+            if (game.levelRating != null) ...[
+              MaiaMark(rating: game.levelRating!, size: 32),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Text(
+                game.aiSide == null
+                    ? 'Local game'
+                    : 'Maia · ${game.levelRating}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
         actions: [
           if (game.isGameOver && game.gameId != null) ...[
@@ -311,14 +417,14 @@ class _GameScreenState extends ConsumerState<GameScreen>
                 onPressed: _postGameActionPending
                     ? null
                     : () => _afterGame(review: true),
-                icon: const Icon(Icons.analytics_outlined),
+                icon: const Icon(Symbols.analytics_rounded),
               ),
             IconButton(
               tooltip: 'Rematch',
               onPressed: _postGameActionPending
                   ? null
                   : () => _afterGame(review: false),
-              icon: const Icon(Icons.replay),
+              icon: const Icon(Symbols.replay_rounded),
             ),
           ],
         ],
@@ -411,7 +517,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
         }
       }
       if (!review) {
-        await _controller.reset();
+        await _controller.reset(redrawSide: true);
         return;
       }
       final saved = await ref.read(gameRepositoryProvider).getGame(id);
@@ -451,21 +557,22 @@ class _GameScreenState extends ConsumerState<GameScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final menuAction in [
-                ('flip', Icons.swap_vert, 'Rotate board'),
-                ('save', Icons.save_outlined, 'Save game'),
-                ('settings', Icons.palette_outlined, 'Appearance'),
+                ('flip', Symbols.swap_vert_rounded, 'Rotate board'),
+                ('save', Symbols.save_rounded, 'Save game'),
+                ('settings', Symbols.palette_rounded, 'Appearance'),
                 if (game.allowsAssistance) ...[
                   (
                     'filter',
-                    Icons.filter_alt_outlined,
+                    Symbols.filter_alt_rounded,
                     settings.ownAttackedPiecesOnly
                         ? 'Attacks: show all pieces'
                         : 'Attacks: my pieces only',
                   ),
-                  ('help', Icons.help_outline, 'Tool help'),
+                  ('help', Symbols.help_rounded, 'Tool help'),
                 ],
-                ('reset', Icons.restart_alt, 'Restart'),
-                if (!game.isGameOver) ('resign', Icons.flag_outlined, 'Resign'),
+                ('reset', Symbols.restart_alt_rounded, 'Restart'),
+                if (!game.isGameOver)
+                  ('resign', Symbols.flag_rounded, 'Resign'),
               ])
                 ListTile(
                   iconColor: menuAction.$1 == 'resign'
@@ -510,6 +617,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
         } finally {
           _appearanceOpen = false;
           if (mounted &&
+              !_paused &&
               WidgetsBinding.instance.lifecycleState ==
                   AppLifecycleState.resumed) {
             _controller.setClockPaused(false);
@@ -525,7 +633,7 @@ class _GameScreenState extends ConsumerState<GameScreen>
             content: const SingleChildScrollView(
               child: Text(
                 'Hint: an amber outline marks only the piece suggested by Stockfish. Tap again to hide it.\n\n'
-                'Attacks: a solid orange border marks an attacked piece without geometric defence; a double blue border marks an attacked, defended piece. This does not guarantee a material gain or loss: pins and exchanges require tactical analysis.\n\n'
+                'Attacks: a single square border marks an attacked piece without geometric defence; a double rounded border marks an attacked, defended piece. This does not guarantee a material gain or loss: pins and exchanges require tactical analysis.\n\n'
                 'Opponent plans: an arrow shows one Stockfish option if the opponent could move now. It is not a proven threat. Use the counter to switch plans.\n\n'
                 'Undo: against Maia-3, returns to your previous decision. In local play, it takes back one move. Assistance and undo make the game unrated.',
               ),
@@ -698,13 +806,13 @@ class _TurnStatus extends StatelessWidget {
               IconButton(
                 tooltip: 'Retry save',
                 onPressed: onRetrySave,
-                icon: const Icon(Icons.save_outlined),
+                icon: const Icon(Symbols.save_rounded),
               )
             else if (game.engineError != null)
               IconButton(
                 tooltip: 'Try again',
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(Symbols.refresh_rounded),
               )
             else if (game.aiThinking)
               const Padding(

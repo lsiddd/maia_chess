@@ -49,6 +49,5 @@ flutter:
   # Maia-3 79M FP32 is versioned in Git LFS; no conversion step at build time.
   assets:
     - assets/chess_pieces/
-    - assets/chess_boards/
     - assets/fonts/OFL.txt
     - assets/maia3/

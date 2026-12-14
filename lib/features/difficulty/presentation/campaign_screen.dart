@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'package:dartchess/dartchess.dart' show Side;
 
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theming/app_page_route.dart';
@@ -17,14 +19,15 @@ import '../domain/campaign_wins.dart';
 import 'side_picker.dart';
 
 class CampaignScreen extends ConsumerStatefulWidget {
-  const CampaignScreen({super.key});
+  const CampaignScreen({super.key, this.onBusy});
+  final ValueChanged<bool>? onBusy;
 
   @override
   ConsumerState<CampaignScreen> createState() => _CampaignScreenState();
 }
 
 class _CampaignScreenState extends ConsumerState<CampaignScreen> {
-  SideChoice _humanSide = SideChoice.white;
+  SideChoice _humanSide = SideChoice.random;
   TimeControl _timeControl = const TimeControl();
   int? _startingRating;
   bool _leaving = false;
@@ -49,7 +52,10 @@ class _CampaignScreenState extends ConsumerState<CampaignScreen> {
     if (mounted) {
       setState(() => _startingRating = null);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && route?.isCurrent == true) Navigator.of(context).pop();
+        if (mounted && route?.isCurrent == true && widget.onBusy == null) {
+          Navigator.of(context).pop();
+        }
+        if (mounted) _leaving = false;
       });
     }
   }
@@ -62,6 +68,7 @@ class _CampaignScreenState extends ConsumerState<CampaignScreen> {
       return;
     }
     setState(() => _startingRating = progress.rating);
+    widget.onBusy?.call(true);
     final request = _startRequest = GameStartRequest();
     try {
       final active = await ref.read(gameRepositoryProvider).getActiveGame();
@@ -89,10 +96,12 @@ class _CampaignScreenState extends ConsumerState<CampaignScreen> {
         );
         if (replace != true || !mounted || request.isCancelled) return;
       }
+      final side = _humanSide.resolve();
       final pending = _pendingStart = ref
           .read(gameControllerProvider.notifier)
           .startVsAi(
-            humanSide: _humanSide.resolve(),
+            humanSide: side,
+            deferActivation: true,
             levelRating: progress.rating,
             campaignMode: true,
             timeControl: _timeControl,
@@ -114,9 +123,15 @@ class _CampaignScreenState extends ConsumerState<CampaignScreen> {
         );
         return;
       }
-      await Navigator.of(
-        context,
-      ).push(AppPageRoute(builder: (_) => const GameScreen()));
+      setState(() {
+        _humanSide = SideChoice.random;
+        _startingRating = null;
+      });
+      await Navigator.of(context).push(
+        AppPageRoute(
+          builder: (_) => GameScreen(animateOpening: side == Side.black),
+        ),
+      );
     } catch (error) {
       if (!mounted || request.isCancelled || _leaving) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -125,7 +140,10 @@ class _CampaignScreenState extends ConsumerState<CampaignScreen> {
     } finally {
       _pendingStart = null;
       _startRequest = null;
-      if (mounted) setState(() => _startingRating = null);
+      if (mounted) {
+        setState(() => _startingRating = null);
+        widget.onBusy?.call(false);
+      }
     }
   }
 
@@ -133,7 +151,7 @@ class _CampaignScreenState extends ConsumerState<CampaignScreen> {
   Widget build(BuildContext context) {
     final progress = ref.watch(difficultyProgressProvider);
     final scaffold = Scaffold(
-      appBar: AppBar(title: const Text('Maia-3 campaign')),
+      appBar: AppBar(title: const Text('Campaign')),
       body: MaxWidthBody(
         child: progress.when(
           loading: () => const Center(
@@ -212,7 +230,7 @@ class _CampaignScreenState extends ConsumerState<CampaignScreen> {
                           '${_humanSide.label} · '
                           '${timeControlLabel(_timeControl)}',
                         ),
-                        leading: const Icon(Icons.tune),
+                        leading: const Icon(Symbols.tune_rounded),
                         tilePadding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.l,
                         ),
@@ -340,7 +358,7 @@ class _CampaignScreenState extends ConsumerState<CampaignScreen> {
           _leaving = true;
           _startRequest?.cancel();
         } else {
-          unawaited(_leaveWhileStarting());
+          if (_startingRating != null) unawaited(_leaveWhileStarting());
         }
       },
       child: scaffold,
@@ -361,13 +379,6 @@ class _CampaignHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          completed == total
-              ? 'Every level. Well played.'
-              : 'One level at a time.',
-          style: theme.textTheme.headlineMedium,
-        ),
-        const SizedBox(height: AppSpacing.s),
         Text(
           'Climb through all 16 Maia-3 levels',
           style: theme.textTheme.bodyLarge?.copyWith(
@@ -432,13 +443,7 @@ class _CampaignLevelCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      color: active ? colors.primaryContainer : colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.medium),
-        side: BorderSide(
-          color: active ? colors.primary : colors.outlineVariant,
-        ),
-      ),
+      color: active ? colors.primaryContainer : colors.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.l),
         child: Column(
@@ -451,15 +456,17 @@ class _CampaignLevelCard extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: active ? colors.primary : colors.surfaceContainer,
+                      color: active
+                          ? colors.primary
+                          : colors.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(AppRadius.small),
                     ),
                     child: Icon(
                       completed
-                          ? Icons.check
+                          ? Symbols.check_rounded
                           : progress.unlocked
-                          ? Icons.flag_outlined
-                          : Icons.lock_outline,
+                          ? Symbols.flag_rounded
+                          : Symbols.lock_rounded,
                       color: active
                           ? colors.onPrimary
                           : colors.onSurfaceVariant,
@@ -473,7 +480,7 @@ class _CampaignLevelCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Maia-3 ${progress.rating}',
+                        'Maia · ${progress.rating}',
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontFamily: AppTypography.accentFontFamily,
                           color: active
@@ -514,7 +521,11 @@ class _CampaignLevelCard extends StatelessWidget {
                         dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Icon(completed ? Icons.replay : Icons.arrow_forward),
+                    : Icon(
+                        completed
+                            ? Symbols.replay_rounded
+                            : Symbols.arrow_forward_rounded,
+                      ),
                 label: Text(
                   starting
                       ? 'Preparing game…'

@@ -34,7 +34,7 @@ void main() {
             find.byType(SegmentedButton<SideChoice>),
           )
           .selected,
-      {SideChoice.white},
+      {SideChoice.random},
     );
     expect(_isChipSelected(tester, '600'), isTrue);
     expect(_isChipSelected(tester, '1300'), isFalse);
@@ -52,7 +52,7 @@ void main() {
 
     await tester.tap(find.text('Random'));
     await tester.pump();
-    expect(find.text('Maia-3 600 · Random · Unlimited time'), findsOneWidget);
+    expect(find.text('Maia · 600 · Random · Unlimited time'), findsOneWidget);
 
     await tester.tap(find.text('1300'));
     await tester.pump();

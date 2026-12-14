@@ -77,6 +77,13 @@ void main() {
       await tester.pump();
       now += 1000;
       await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('4:58'), findsOneWidget);
+      expect(container.read(gameClockProvider)!.runningSide, isNull);
+      await tester.ensureVisible(find.text('Continue'));
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      now += 1000;
+      await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('4:57'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

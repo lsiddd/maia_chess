@@ -134,12 +134,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Appearance'));
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Appearance'));
       await tester.pumpAndSettle();
       expect(find.text('Appearance'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Your next move.'), findsOneWidget);
+      await tester.tap(find.text('Play'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('opponent')), findsOneWidget);
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
       await container.read(gameControllerProvider.notifier).shutdownEngines();

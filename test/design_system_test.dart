@@ -5,6 +5,7 @@ import 'package:maia_chess/core/theming/app_page_route.dart';
 import 'package:maia_chess/core/theming/app_theme.dart';
 import 'package:maia_chess/core/widgets/max_width_body.dart';
 import 'package:maia_chess/data/providers.dart';
+import 'package:maia_chess/features/stats/domain/player_stats.dart';
 import 'package:maia_chess/data/repositories/settings_repository.dart';
 import 'package:maia_chess/main.dart';
 
@@ -43,6 +44,10 @@ void main() {
         ProviderScope(
           overrides: [
             activeGameProvider.overrideWith((ref) => Stream.value(null)),
+            opponentRecordProvider.overrideWith(
+              (ref, level) =>
+                  Stream.value((score: const LevelResults(), lastResult: null)),
+            ),
             appSettingsProvider.overrideWith(
               (ref) => Stream.value(const StoredAppSettings()),
             ),
@@ -61,13 +66,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Saved games and PGN'),
-        240,
-        scrollable: find.byType(Scrollable).first,
-      );
+      expect(find.byKey(const Key('opponent')), findsOneWidget);
+      await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
-      expect(find.text('Saved games and PGN').hitTestable(), findsOneWidget);
+      expect(find.text('Appearance').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theming/app_theme.dart';
@@ -75,18 +76,6 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                 AppSpacing.xxl,
               ),
               children: [
-                Text(
-                  'Your board. Your style.',
-                  style: theme.textTheme.headlineMedium,
-                ),
-                const SizedBox(height: AppSpacing.s),
-                Text(
-                  'Choose a comfortable setting for every game.',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
                 Card(
                   margin: EdgeInsets.zero,
                   child: Padding(
@@ -185,23 +174,6 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xl),
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.info_outline),
-                  title: const Text('Credits and licences'),
-                  subtitle: const Text('Cburnett and Lichess'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => showLicensePage(
-                    context: context,
-                    applicationName: 'Maia Chess',
-                    applicationLegalese:
-                        'Pieces: Colin M. L. Burnett (GPL-2.0-or-later).\n'
-                        'Boards: Lichess authors and pirouetti '
-                        '(AGPL-3.0-or-later).',
-                  ),
-                ),
               ],
             ),
           ),
@@ -252,10 +224,10 @@ class _ThemeModeOption extends StatelessWidget {
     final (label, icon) = switch (mode) {
       StoredThemeMode.system => (
         'Follow system',
-        Icons.brightness_auto_outlined,
+        Symbols.brightness_auto_rounded,
       ),
-      StoredThemeMode.light => ('Light', Icons.light_mode_outlined),
-      StoredThemeMode.dark => ('Dark', Icons.dark_mode_outlined),
+      StoredThemeMode.light => ('Light', Symbols.light_mode_rounded),
+      StoredThemeMode.dark => ('Dark', Symbols.dark_mode_rounded),
     };
     final colors = Theme.of(context).colorScheme;
     return Semantics(
@@ -269,7 +241,9 @@ class _ThemeModeOption extends StatelessWidget {
         leading: Icon(icon),
         title: Text(label),
         trailing: Icon(
-          selected ? Icons.check_circle : Icons.radio_button_unchecked,
+          selected
+              ? Symbols.check_circle_rounded
+              : Symbols.radio_button_unchecked_rounded,
         ),
         onTap: onTap,
       ),
@@ -301,11 +275,11 @@ class _BoardThemeOption extends StatelessWidget {
       excludeSemantics: true,
       child: Card(
         margin: EdgeInsets.zero,
-        color: selected ? colors.primaryContainer : colors.surface,
+        color: selected ? colors.primaryContainer : colors.surfaceContainerHigh,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.small),
           side: BorderSide(
-            color: selected ? colors.primary : colors.outlineVariant,
+            color: selected ? colors.primary : Colors.transparent,
             width: selected ? 2 : 1,
           ),
         ),
@@ -321,13 +295,7 @@ class _BoardThemeOption extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppSpacing.xs),
                   child: AspectRatio(
                     aspectRatio: 2,
-                    child: Image.asset(
-                      theme.assetPath,
-                      fit: BoxFit.cover,
-                      cacheWidth: 256,
-                      filterQuality: FilterQuality.none,
-                      excludeFromSemantics: true,
-                    ),
+                    child: BoardSurface(theme),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.m),
@@ -346,8 +314,8 @@ class _BoardThemeOption extends StatelessWidget {
                     const SizedBox(width: AppSpacing.xs),
                     Icon(
                       selected
-                          ? Icons.check_circle
-                          : Icons.radio_button_unchecked,
+                          ? Symbols.check_circle_rounded
+                          : Symbols.radio_button_unchecked_rounded,
                       size: 20,
                       color: selected
                           ? colors.onPrimaryContainer

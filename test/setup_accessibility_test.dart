@@ -166,13 +166,13 @@ void main() {
       matching: find.byType(Card),
     );
     expect(
-      find.descendant(of: nextCard, matching: find.text('Maia-3 800')),
+      find.descendant(of: nextCard, matching: find.text('Maia · 800')),
       findsOneWidget,
     );
     await tester.scrollUntilVisible(find.text('Play again'), 120);
     expect(
-      tester.getTopLeft(find.text('Maia-3 600')).dy,
-      greaterThan(tester.getTopLeft(find.text('Maia-3 800')).dy),
+      tester.getTopLeft(find.text('Maia · 600')).dy,
+      greaterThan(tester.getTopLeft(find.text('Maia · 800')).dy),
     );
     expect(tester.takeException(), isNull);
   });

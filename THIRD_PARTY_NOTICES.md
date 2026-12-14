@@ -23,7 +23,8 @@ through in-process FFI. Preserve upstream notices when redistributing components
 | Material | Authors / origin | Licence and notices |
 | --- | --- | --- |
 | Twelve Cburnett piece SVGs | Colin M. L. Burnett; unmodified copies from Lichess | GPL-2.0-or-later; [provenance](assets/chess_pieces/NOTICE.md), [licence text](assets/chess_pieces/LICENSE-GPL-2.0.txt) |
-| Brown, Blue, Green, and Purple board PNGs | The lila authors and pirouetti; unmodified copies from Lichess | AGPL-3.0-or-later; [provenance](assets/chess_boards/NOTICE.md), [licence text](assets/chess_boards/LICENSE-AGPL-3.0.txt) |
+| Roboto Flex variable font | The Roboto Flex Project Authors, [Google Fonts](https://github.com/google/fonts/tree/main/ofl/robotoflex) | SIL Open Font License 1.1, [licence text](assets/fonts/OFL.txt) |
+| Material Symbols Rounded | Google via material_symbols_icons | Apache-2.0 |
 | Lichess Standard move and capture sounds | Copyright 2000, Sounddogs.com. Unmodified copies of [Move.ogg](https://github.com/lichess-org/lila/blob/3747530a154ab955bfbcd8e2bba58787479098d4/public/sound/standard/Move.ogg) and [Capture.ogg](https://github.com/lichess-org/lila/blob/3747530a154ab955bfbcd8e2bba58787479098d4/public/sound/standard/Capture.ogg) | Distributed under separate permission for Maia Chess. |
 | Maia-3 79M FP32 policy, 16 levels from 600–2600 | CSSLab / University of Toronto | AGPL-3.0; [provenance and conversion notes](assets/maia3/NOTICE.md), [licence text](assets/maia3/LICENSE-AGPL-3.0.txt) |
 
@@ -44,7 +45,9 @@ sounds among its non-free exceptions in [COPYING.md](https://github.com/lichess-
 | Component | Licence |
 | --- | --- |
 | Flutter and Dart SDK components | BSD-style licences and component-specific third-party notices supplied with the SDKs |
-| `cupertino_icons` 1.0.9 | MIT |
+| `dynamic_color` 1.9.0 | Apache-2.0 |
+| `material_color_utilities` 0.13.0 | Apache-2.0 |
+| `material_symbols_icons` 4.2960.0 | Apache-2.0 |
 | `flutter_riverpod` 2.6.1 | MIT |
 | `flutter_svg` 2.3.0 | MIT |
 | `path_provider` 2.1.6 | BSD-3-Clause |
@@ -62,6 +65,6 @@ sounds among its non-free exceptions in [COPYING.md](https://github.com/lichess-
 Each package supplies its own licence text. Additional transitive and development
 dependencies are recorded in [pubspec.lock](pubspec.lock); preserve their licence
 texts and notices when their material is redistributed. The app exposes package
-licences through **Appearance → Credits and licences** and registers the bundled
-piece and board licences and the sound copyright notice in
+licences through **More → Credits and licences** and registers the bundled
+piece and font licences and the sound copyright notice in
 [`registerChessAssetLicenses`](lib/core/constants/chess_asset_licenses.dart).

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:maia_chess/data/providers.dart';
+import 'package:maia_chess/features/stats/domain/player_stats.dart';
 import 'package:maia_chess/data/repositories/game_repository.dart';
 import 'package:maia_chess/data/repositories/settings_repository.dart';
 import 'package:maia_chess/main.dart';
@@ -21,6 +22,10 @@ void main() {
       ProviderScope(
         overrides: [
           activeGameProvider.overrideWith((ref) => Stream.value(null)),
+          opponentRecordProvider.overrideWith(
+            (ref, level) =>
+                Stream.value((score: const LevelResults(), lastResult: null)),
+          ),
           appSettingsProvider.overrideWith(
             (ref) => Stream.value(const StoredAppSettings()),
           ),
@@ -30,15 +35,14 @@ void main() {
     );
     await tester.pump();
 
+    for (final tab in ['Play', 'Campaign', 'Games', 'More']) {
+      expect(find.text(tab), findsOneWidget);
+    }
+    expect(find.byKey(const Key('opponent')), findsOneWidget);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
     expect(find.text('Play (2 local players)'), findsOneWidget);
-    expect(find.text('Maia-3 campaign'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('My performance'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('My performance'), findsOneWidget);
-    expect(find.text('Saved games and PGN'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
   });
 
   testWidgets('requests confirmation before replacing autosave', (
@@ -61,7 +65,8 @@ void main() {
     );
     await tester.pump();
 
-    await tester.ensureVisible(find.text('Play (2 local players)'));
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Play (2 local players)'));
     await tester.pumpAndSettle();
 
@@ -77,6 +82,9 @@ void main() {
   });
 
   testWidgets('blocks opening another game during restore', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 850);
+    addTearDown(tester.view.reset);
     final repository = _PendingGameRepository();
     await tester.pumpWidget(
       ProviderScope(
@@ -93,10 +101,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue saved game'));
+    await tester.tap(find.text('Continue'));
     // Two callbacks before rebuilding must also respect the opening guard.
-    await tester.ensureVisible(find.text('Play (2 local players)'));
-    await tester.tap(find.text('Play (2 local players)'));
+    await tester.tap(find.text('New game'));
     await tester.pump();
     expect(repository.reads, 1);
     repository.pending.complete(null);
