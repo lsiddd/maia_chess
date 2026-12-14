@@ -6,12 +6,6 @@ import 'package:flutter/material.dart';
 
 import '../domain/tactical_analysis.dart';
 
-const threatArrowColors = [
-  Color(0xFFE53935),
-  Color(0xFFFFA000),
-  Color(0xFF00897B),
-];
-
 /// Arrow layer independent of gestures and piece animation. Numbering makes
 /// rank readable without relying on colour.
 class ThreatArrows extends StatelessWidget {
@@ -29,14 +23,23 @@ class ThreatArrows extends StatelessWidget {
     child: RepaintBoundary(
       child: CustomPaint(
         key: const Key('opponent-threat-arrows'),
-        painter: ThreatArrowPainter(threats: threats, orientation: orientation),
+        painter: ThreatArrowPainter(
+          scheme: Theme.of(context).colorScheme,
+          threats: threats,
+          orientation: orientation,
+        ),
       ),
     ),
   );
 }
 
 class ThreatArrowPainter extends CustomPainter {
-  const ThreatArrowPainter({required this.threats, required this.orientation});
+  final ColorScheme? scheme;
+  const ThreatArrowPainter({
+    this.scheme,
+    required this.threats,
+    required this.orientation,
+  });
 
   final List<OpponentThreat> threats;
   final Side orientation;
@@ -55,6 +58,13 @@ class ThreatArrowPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final colors =
+        scheme ?? ColorScheme.fromSeed(seedColor: const Color(0xff6750a4));
+    final threatArrowColors = [
+      (colors.error, colors.onError),
+      (colors.tertiary, colors.onTertiary),
+      (colors.primary, colors.onPrimary),
+    ];
     final cell = math.min(size.width, size.height) / 8;
     // Draw the highest-ranked candidate last so it remains visible in
     // overlaps.
@@ -83,11 +93,12 @@ class ThreatArrowPainter extends CustomPainter {
           (base - normal * cell * 0.18).dy,
         )
         ..close();
-      final color = threatArrowColors[i % threatArrowColors.length];
+      final (color, foreground) =
+          threatArrowColors[i % threatArrowColors.length];
       canvas.drawPath(
         shaft,
         Paint()
-          ..color = Colors.black54
+          ..color = colors.shadow.withValues(alpha: .55)
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
           ..strokeWidth = cell * 0.14,
@@ -104,7 +115,7 @@ class ThreatArrowPainter extends CustomPainter {
       canvas.drawPath(
         head,
         Paint()
-          ..color = Colors.black54
+          ..color = colors.shadow.withValues(alpha: .55)
           ..style = PaintingStyle.stroke
           ..strokeWidth = cell * 0.02,
       );
@@ -116,7 +127,7 @@ class ThreatArrowPainter extends CustomPainter {
         badge,
         cell * 0.16,
         Paint()
-          ..color = Colors.black87
+          ..color = foreground
           ..style = PaintingStyle.stroke
           ..strokeWidth = cell * 0.025,
       );
@@ -124,7 +135,7 @@ class ThreatArrowPainter extends CustomPainter {
         text: TextSpan(
           text: '${i + 1}',
           style: TextStyle(
-            color: Colors.black,
+            color: foreground,
             fontSize: cell * 0.24,
             fontWeight: FontWeight.w900,
           ),
@@ -138,6 +149,7 @@ class ThreatArrowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(ThreatArrowPainter oldDelegate) =>
+      scheme != oldDelegate.scheme ||
       orientation != oldDelegate.orientation ||
       !listEquals(threats, oldDelegate.threats);
 }

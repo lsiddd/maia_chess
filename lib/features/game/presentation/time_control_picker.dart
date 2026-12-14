@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/theming/app_theme.dart';
 import '../application/time_control.dart';
@@ -45,10 +46,10 @@ class TimeControlPicker extends StatelessWidget {
                     showCheckmark: false,
                     avatar: Icon(
                       value.enabled == enabled
-                          ? Icons.check
+                          ? Symbols.check_rounded
                           : enabled
-                          ? Icons.timer_outlined
-                          : Icons.all_inclusive,
+                          ? Symbols.timer_rounded
+                          : Symbols.all_inclusive_rounded,
                       size: 18,
                     ),
                     label: Text(enabled ? 'Clock' : 'Unlimited time'),
@@ -92,7 +93,7 @@ class TimeControlPicker extends StatelessWidget {
                           child:
                               value.minutes == preset.$1 &&
                                   value.incrementSeconds == preset.$2
-                              ? const Icon(Icons.check, size: 18)
+                              ? const Icon(Symbols.check_rounded, size: 18)
                               : null,
                         ),
                         label: Text('${preset.$1} + ${preset.$2}'),
@@ -192,7 +193,7 @@ class _TimeAdjustment extends StatelessWidget {
             onPressed: onChanged == null || value == 0
                 ? null
                 : () => onChanged!(value - 1),
-            icon: const Icon(Icons.remove),
+            icon: const Icon(Symbols.remove_rounded),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
           Expanded(
@@ -207,7 +208,7 @@ class _TimeAdjustment extends StatelessWidget {
             onPressed: onChanged == null || value == 180
                 ? null
                 : () => onChanged!(value + 1),
-            icon: const Icon(Icons.add),
+            icon: const Icon(Symbols.add_rounded),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
         ],
@@ -229,13 +230,16 @@ String timeControlLabel(TimeControl value) => value.enabled
     ? '${value.minutes} + ${value.incrementSeconds}'
     : 'Unlimited time';
 
-Future<TimeControl?> showTimeControlDialog(BuildContext context) {
-  var value = const TimeControl();
+Future<TimeControl?> showTimeControlDialog(
+  BuildContext context, {
+  TimeControl? current,
+}) {
+  var value = current ?? const TimeControl();
   return showDialog<TimeControl>(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        title: const Text('Local game'),
+        title: current == null ? const Text('Local game') : null,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         contentPadding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
         content: SizedBox(
@@ -257,7 +261,7 @@ Future<TimeControl?> showTimeControlDialog(BuildContext context) {
             onPressed: value.isValid
                 ? () => Navigator.pop(context, value)
                 : null,
-            child: const Text('Start game'),
+            child: Text(current == null ? 'Start game' : 'Apply'),
           ),
         ],
       ),

@@ -11,7 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
+  dynamic_color: 1.9.0
+  material_symbols_icons: 4.2960.0
+  material_color_utilities: 0.13.0
   flutter_riverpod: ^2.6.1
   flutter_svg: ^2.3.0
   # Chess rules, legal moves, and FEN/SAN notation.
@@ -39,9 +41,14 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Roboto Flex
+      fonts:
+        - asset: assets/fonts/RobotoFlex.ttf
 
   # Maia-3 79M FP32 is versioned in Git LFS; no conversion step at build time.
   assets:
     - assets/chess_pieces/
     - assets/chess_boards/
+    - assets/fonts/OFL.txt
     - assets/maia3/

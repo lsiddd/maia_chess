@@ -108,12 +108,9 @@ class GameToolButton extends StatelessWidget {
           child: Material(
             color: active == true
                 ? colors.secondaryContainer
-                : Colors.transparent,
+                : colors.surfaceContainer,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.small),
-              side: BorderSide(
-                color: active == true ? colors.primary : Colors.transparent,
-              ),
+              borderRadius: BorderRadius.circular(active == true ? 24 : 12),
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(AppRadius.small),
@@ -132,7 +129,12 @@ class GameToolButton extends StatelessWidget {
                         dimension: 22,
                         child: loading
                             ? const CircularProgressIndicator(strokeWidth: 2)
-                            : Icon(icon, size: 22, color: foreground),
+                            : Icon(
+                                icon,
+                                size: 22,
+                                color: foreground,
+                                fill: active == true ? 1 : 0,
+                              ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(

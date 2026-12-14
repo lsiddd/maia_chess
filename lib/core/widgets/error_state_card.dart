@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../theming/app_theme.dart';
 
@@ -32,7 +33,7 @@ class ErrorStateCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.error_outline, color: colors.onErrorContainer),
+                  Icon(Symbols.error_rounded, color: colors.onErrorContainer),
                   const SizedBox(width: AppSpacing.m),
                   Expanded(
                     child: Text(

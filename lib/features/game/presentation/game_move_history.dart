@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/game_controller.dart';
 import '../../../core/theming/app_theme.dart';
@@ -87,7 +88,7 @@ class _GameMoveHistoryState extends State<GameMoveHistory> {
           child: Row(
             children: [
               Icon(
-                Icons.history,
+                Symbols.history_rounded,
                 size: 20,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -99,7 +100,7 @@ class _GameMoveHistoryState extends State<GameMoveHistory> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const Icon(Icons.expand_less),
+              const Icon(Symbols.expand_less_rounded),
             ],
           ),
         ),
@@ -188,7 +189,7 @@ class _HistoryReviewState extends State<_HistoryReview> {
                       IconButton(
                         tooltip: 'Close history',
                         onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Symbols.close_rounded),
                       ),
                     ],
                   ),

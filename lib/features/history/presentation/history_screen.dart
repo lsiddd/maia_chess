@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theming/app_page_route.dart';
@@ -9,6 +10,8 @@ import '../../../core/widgets/max_width_body.dart';
 import '../../../data/providers.dart';
 import '../../../data/repositories/game_repository.dart';
 import '../../game/presentation/chess_board_widget.dart';
+import '../../../core/constants/difficulty_levels.dart';
+import '../../stats/presentation/stats_screen.dart';
 import '../../pgn/application/pgn_service.dart';
 import '../../review/presentation/game_review_screen.dart';
 import '../domain/game_replayer.dart';
@@ -22,16 +25,122 @@ class HistoryScreen extends ConsumerStatefulWidget {
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   bool _importing = false;
+
+  void _performance() => Navigator.of(
+    context,
+  ).push(AppPageRoute(builder: (_) => const StatsScreen()));
+
+  void _filter(GameFilter value) {
+    ref.read(gameLibraryPageProvider.notifier).state = 0;
+    ref.read(gameFilterProvider.notifier).state = value;
+  }
+
+  Future<void> _chooseFilter() async {
+    var (level: level, result: result, ratedOnly: ratedOnly) = ref.read(
+      gameFilterProvider,
+    );
+    final selected = await showModalBottomSheet<GameFilter>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) {
+          final text = Theme.of(context).textTheme;
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Filter games', style: text.headlineSmall),
+                  const SizedBox(height: 20),
+                  Text('Opponent', style: text.titleMedium),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final entry in DifficultyLevel.all)
+                        ChoiceChip(
+                          label: Text('${entry.rating}'),
+                          selected: level == entry.rating,
+                          onSelected: (chosen) => update(
+                            () => level = chosen ? entry.rating : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text('Result', style: text.titleMedium),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final entry in [
+                        StoredGameResult.whiteWin,
+                        StoredGameResult.blackWin,
+                        StoredGameResult.draw,
+                      ])
+                        ChoiceChip(
+                          label: Text(_resultLabel(entry)),
+                          selected: result == entry,
+                          onSelected: (chosen) =>
+                              update(() => result = chosen ? entry : null),
+                        ),
+                    ],
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Rated games only'),
+                    value: ratedOnly,
+                    onChanged: (v) => update(() => ratedOnly = v),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, (
+                      level: level,
+                      result: result,
+                      ratedOnly: ratedOnly,
+                    )),
+                    child: const Text('Apply'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, allGames),
+                    child: const Text('Clear filters'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (mounted && selected != null) _filter(selected);
+  }
+
   final _busyGameIds = <String>{};
 
   @override
   Widget build(BuildContext context) {
     final library = ref.watch(gameLibraryProvider);
+    final filter = ref.watch(gameFilterProvider);
     final page = ref.watch(gameLibraryPageProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Saved games'),
+        title: const Text('Games'),
         actions: [
+          if ((library.valueOrNull ?? []).isEmpty)
+            IconButton(
+              tooltip: 'My performance',
+              onPressed: _performance,
+              icon: const Icon(Symbols.insights_rounded),
+            ),
+          IconButton(
+            tooltip: 'Filter games',
+            onPressed: _chooseFilter,
+            icon: Badge(
+              isLabelVisible: filter != allGames,
+              child: const Icon(Symbols.filter_list_rounded),
+            ),
+          ),
           IconButton(
             tooltip: 'Import PGN',
             onPressed: _importing ? null : _importPgn,
@@ -40,7 +149,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     dimension: 24,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.file_open_outlined),
+                : const Icon(Symbols.file_open_rounded),
           ),
         ],
       ),
@@ -63,7 +172,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                                         .read(gameLibraryPageProvider.notifier)
                                         .state =
                                     page - 1,
-                      icon: const Icon(Icons.chevron_left),
+                      icon: const Icon(Symbols.chevron_left_rounded),
                     ),
                     Expanded(
                       child: Text(
@@ -85,163 +194,196 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                                         .read(gameLibraryPageProvider.notifier)
                                         .state =
                                     page + 1,
-                      icon: const Icon(Icons.chevron_right),
+                      icon: const Icon(Symbols.chevron_right_rounded),
                     ),
                   ],
                 ),
               ),
             )
           : null,
-      body: MaxWidthBody(
-        child: library.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(
-              semanticsLabel: 'Loading saved games',
-            ),
-          ),
-          error: (error, stackTrace) => Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.l),
-              child: ErrorStateCard(
-                message:
-                    'Your saved games could not be loaded. Please try again.',
-                onRetry: () => ref.invalidate(gameLibraryProvider),
+      body: Column(
+        children: [
+          if (filter != allGames)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  if (filter.level != null)
+                    InputChip(
+                      label: Text('Maia ${filter.level}'),
+                      onDeleted: () => _filter((
+                        level: null,
+                        result: filter.result,
+                        ratedOnly: filter.ratedOnly,
+                      )),
+                    ),
+                  if (filter.result != null)
+                    InputChip(
+                      label: Text(_resultLabel(filter.result!)),
+                      onDeleted: () => _filter((
+                        level: filter.level,
+                        result: null,
+                        ratedOnly: filter.ratedOnly,
+                      )),
+                    ),
+                  if (filter.ratedOnly)
+                    InputChip(
+                      label: const Text('Rated'),
+                      onDeleted: () => _filter((
+                        level: filter.level,
+                        result: filter.result,
+                        ratedOnly: false,
+                      )),
+                    ),
+                ],
               ),
             ),
+          Expanded(child: _library(library, page, filter)),
+        ],
+      ),
+    );
+  }
+
+  Widget _library(
+    AsyncValue<List<GameSummary>> library,
+    int page,
+    GameFilter filter,
+  ) {
+    return MaxWidthBody(
+      child: library.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(
+            semanticsLabel: 'Loading saved games',
           ),
-          data: (games) {
-            if (games.isEmpty) {
-              return _LibraryEmptyState(
-                laterPage: page > 0,
-                importing: _importing,
-                onImport: _importPgn,
-                onPrevious: () =>
-                    ref.read(gameLibraryPageProvider.notifier).state = page - 1,
-              );
-            }
-            return ListView.separated(
-              key: ValueKey('game-library-page-$page'),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.l,
-                AppSpacing.s,
-                AppSpacing.l,
-                AppSpacing.xxl,
+        ),
+        error: (error, stackTrace) => Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.l),
+            child: ErrorStateCard(
+              message:
+                  'Your saved games could not be loaded. Please try again.',
+              onRetry: () => ref.invalidate(gameLibraryProvider),
+            ),
+          ),
+        ),
+        data: (games) {
+          if (games.isEmpty && page == 0 && filter != allGames) {
+            return Center(
+              child: TextButton(
+                onPressed: () => _filter(allGames),
+                child: const Text('No matches · Clear filters'),
               ),
-              itemCount: games.length.clamp(0, gameLibraryPageSize) + 1,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.m),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.m),
-                    child: Column(
+            );
+          }
+          if (games.isEmpty) {
+            return _LibraryEmptyState(
+              laterPage: page > 0,
+              importing: _importing,
+              onImport: _importPgn,
+              onPrevious: () =>
+                  ref.read(gameLibraryPageProvider.notifier).state = page - 1,
+            );
+          }
+          return ListView.separated(
+            key: ValueKey('game-library-page-$page'),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.l,
+              AppSpacing.s,
+              AppSpacing.l,
+              AppSpacing.xxl,
+            ),
+            itemCount: games.length.clamp(0, gameLibraryPageSize) + 1,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.m),
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return FilledButton.tonalIcon(
+                  onPressed: _performance,
+                  icon: const Icon(Symbols.insights_rounded),
+                  label: const Text('My performance'),
+                );
+              }
+              final game = games[index - 1];
+              final colors = Theme.of(context).colorScheme;
+              return Card(
+                margin: EdgeInsets.zero,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    AppPageRoute(builder: (_) => ReplayScreen(gameId: game.id)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.l,
+                      AppSpacing.l,
+                      AppSpacing.s,
+                      AppSpacing.l,
+                    ),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Return to every move.',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: AppSpacing.s),
-                        Text(
-                          'Replay, review or share your games.',
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _title(game),
+                                style: Theme.of(context).textTheme.titleMedium,
                               ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                final game = games[index - 1];
-                final colors = Theme.of(context).colorScheme;
-                return Card(
-                  margin: EdgeInsets.zero,
-                  child: InkWell(
-                    onTap: () => Navigator.of(context).push(
-                      AppPageRoute(
-                        builder: (_) => ReplayScreen(gameId: game.id),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.l,
-                        AppSpacing.l,
-                        AppSpacing.s,
-                        AppSpacing.l,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _title(game),
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium,
-                                ),
-                                const SizedBox(height: AppSpacing.s),
-                                Text(
-                                  _subtitle(game),
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                ),
-                                const SizedBox(height: AppSpacing.m),
-                                Wrap(
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: AppSpacing.s,
-                                  children: [
-                                    Icon(
-                                      game.status == StoredGameStatus.ongoing
-                                          ? Icons.bookmark_outline
-                                          : Icons.check_circle_outline,
-                                      size: 16,
-                                      color: colors.primary,
-                                    ),
-                                    Text(
-                                      game.status == StoredGameStatus.ongoing
-                                          ? 'Saved in progress'
-                                          : 'Open replay',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelMedium
-                                          ?.copyWith(color: colors.primary),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          PopupMenuButton<_HistoryAction>(
-                            tooltip: 'Game options',
-                            enabled: !_busyGameIds.contains(game.id),
-                            onSelected: (action) => _handleAction(game, action),
-                            itemBuilder: (context) => const [
-                              PopupMenuItem(
-                                value: _HistoryAction.export,
-                                child: Text('Export PGN'),
+                              const SizedBox(height: AppSpacing.s),
+                              Text(
+                                _subtitle(game),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: colors.onSurfaceVariant),
                               ),
-                              PopupMenuItem(
-                                value: _HistoryAction.delete,
-                                child: Text('Delete'),
+                              const SizedBox(height: AppSpacing.m),
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: AppSpacing.s,
+                                children: [
+                                  Icon(
+                                    game.status == StoredGameStatus.ongoing
+                                        ? Symbols.bookmark_rounded
+                                        : Symbols.check_circle_rounded,
+                                    size: 16,
+                                    color: colors.primary,
+                                  ),
+                                  Text(
+                                    game.status == StoredGameStatus.ongoing
+                                        ? 'Saved in progress'
+                                        : 'Open replay',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(color: colors.primary),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
+                        ),
+                        PopupMenuButton<_HistoryAction>(
+                          tooltip: 'Game options',
+                          enabled: !_busyGameIds.contains(game.id),
+                          onSelected: (action) => _handleAction(game, action),
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(
+                              value: _HistoryAction.export,
+                              child: Text('Export PGN'),
+                            ),
+                            PopupMenuItem(
+                              value: _HistoryAction.delete,
+                              child: Text('Delete'),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                );
-              },
-            );
-          },
-        ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -330,7 +472,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   String _title(GameSummary game) {
     final mode = game.levelRating == null
         ? 'Local game'
-        : 'Against Maia-3 ${game.levelRating}';
+        : 'Against Maia · ${game.levelRating}';
     if (game.status == StoredGameStatus.ongoing) return '$mode — ongoing';
     return '$mode — ${_resultLabel(game.result)}';
   }
@@ -495,7 +637,7 @@ class _ReplayViewState extends State<_ReplayView> {
                       semanticsLabel: 'Preparing PGN',
                     ),
                   )
-                : const Icon(Icons.share_outlined),
+                : const Icon(Symbols.share_rounded),
           ),
         ],
       ),
@@ -533,26 +675,26 @@ class _ReplayViewState extends State<_ReplayView> {
                     onPressed: _ply == 0
                         ? null
                         : () => setState(() => _ply = 0),
-                    icon: const Icon(Icons.first_page),
+                    icon: const Icon(Symbols.first_page_rounded),
                   ),
                   IconButton.filledTonal(
                     tooltip: 'Previous',
                     onPressed: _ply == 0 ? null : () => setState(() => _ply--),
-                    icon: const Icon(Icons.chevron_left),
+                    icon: const Icon(Symbols.chevron_left_rounded),
                   ),
                   IconButton.filledTonal(
                     tooltip: 'Next',
                     onPressed: _ply == game.moves.length
                         ? null
                         : () => setState(() => _ply++),
-                    icon: const Icon(Icons.chevron_right),
+                    icon: const Icon(Symbols.chevron_right_rounded),
                   ),
                   IconButton(
                     tooltip: 'End',
                     onPressed: _ply == game.moves.length
                         ? null
                         : () => setState(() => _ply = game.moves.length),
-                    icon: const Icon(Icons.last_page),
+                    icon: const Icon(Symbols.last_page_rounded),
                   ),
                 ],
               ),
@@ -606,7 +748,7 @@ class _ReplayViewState extends State<_ReplayView> {
                     ),
                   ),
                 ),
-                icon: const Icon(Icons.insights_outlined),
+                icon: const Icon(Symbols.insights_rounded),
                 label: const Text('Review game'),
               ),
             ],
@@ -646,16 +788,14 @@ class _LibraryEmptyState extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.auto_stories_outlined,
+                Symbols.auto_stories_rounded,
                 size: 36,
                 color: theme.colorScheme.onPrimaryContainer,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
             Text(
-              laterPage
-                  ? 'You have reached the end.'
-                  : 'A home for your games.',
+              laterPage ? 'You have reached the end.' : 'No games yet',
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineSmall,
             ),
@@ -663,7 +803,7 @@ class _LibraryEmptyState extends StatelessWidget {
             Text(
               laterPage
                   ? 'Return to the previous page to keep exploring.'
-                  : 'Your games are saved automatically. You can also import a PGN to replay a game move by move.',
+                  : 'Play a game or import a PGN to see your moves here.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -677,7 +817,9 @@ class _LibraryEmptyState extends StatelessWidget {
                   ? null
                   : onImport,
               icon: Icon(
-                laterPage ? Icons.chevron_left : Icons.file_open_outlined,
+                laterPage
+                    ? Symbols.chevron_left_rounded
+                    : Symbols.file_open_rounded,
               ),
               label: Text(
                 laterPage

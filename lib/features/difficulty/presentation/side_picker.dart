@@ -2,11 +2,12 @@ import 'dart:math';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 enum SideChoice {
-  white('White', Icons.circle_outlined),
-  black('Black', Icons.circle),
-  random('Random', Icons.shuffle);
+  white('White', Symbols.radio_button_unchecked_rounded),
+  black('Black', Symbols.circle_rounded),
+  random('Random', Symbols.shuffle_rounded);
 
   const SideChoice(this.label, this.icon);
   final String label;
@@ -37,7 +38,7 @@ class SidePicker extends StatelessWidget {
         for (final choice in SideChoice.values)
           ButtonSegment(
             value: choice,
-            icon: Icon(choice.icon),
+            icon: Icon(choice.icon, fill: choice == SideChoice.black ? 1 : 0),
             label: Text(choice.label),
           ),
       ],

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/difficulty_levels.dart';
@@ -69,18 +70,6 @@ class _StatsBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Every game tells a story.',
-                  style: theme.textTheme.headlineMedium,
-                ),
-                const SizedBox(height: AppSpacing.s),
-                Text(
-                  'Track your progress against Maia.',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
                 _RatingHero(stats: stats),
                 const SizedBox(height: AppSpacing.m),
                 LayoutBuilder(
@@ -89,13 +78,13 @@ class _StatsBody extends StatelessWidget {
                         constraints.maxWidth < 340 ||
                         MediaQuery.textScalerOf(context).scale(16) > 22;
                     final current = _MetricCard(
-                      icon: Icons.local_fire_department_outlined,
+                      icon: Symbols.local_fire_department_rounded,
                       label: 'Current streak',
                       value: '${stats.currentStreak}',
                       suffix: _plural(stats.currentStreak, 'win', 'wins'),
                     );
                     final best = _MetricCard(
-                      icon: Icons.emoji_events_outlined,
+                      icon: Symbols.emoji_events_rounded,
                       label: 'Best streak',
                       value: '${stats.recordStreak}',
                       suffix: _plural(stats.recordStreak, 'win', 'wins'),
@@ -245,7 +234,11 @@ class _RatingHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.trending_up, color: colors.primary, size: 28),
+                    Icon(
+                      Symbols.trending_up_rounded,
+                      color: colors.primary,
+                      size: 28,
+                    ),
                     const SizedBox(height: AppSpacing.m),
                     Text(
                       'Your progress starts here.',
@@ -538,11 +531,7 @@ class _RatingChartPainter extends CustomPainter {
     for (var index = 0; index < points.length; index++) {
       final point = coordinate(index, points[index].value);
       canvas.drawCircle(point, 4.5, Paint()..color = lineColor);
-      canvas.drawCircle(
-        point,
-        2,
-        Paint()..color = Colors.white.withValues(alpha: 0.9),
-      );
+      canvas.drawCircle(point, 2, Paint()..color = gridColor);
     }
   }
 

@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/theming/app_theme.dart';
 import '../../history/domain/game_replayer.dart';
@@ -41,8 +42,8 @@ class ReviewEvaluationBar extends StatelessWidget {
                 child: LinearProgressIndicator(
                   minHeight: 8,
                   value: evaluation.whiteWinPercent / 100,
-                  valueColor: const AlwaysStoppedAnimation(Colors.white),
-                  backgroundColor: const Color(0xFF262421),
+                  valueColor: AlwaysStoppedAnimation(colors.primary),
+                  backgroundColor: colors.secondaryContainer,
                 ),
               ),
             ),
@@ -178,7 +179,7 @@ class ReviewLines extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const Icon(Symbols.chevron_right_rounded),
               onTap: () => onSelect(line),
             ),
         ],
@@ -263,7 +264,7 @@ class ReviewSummary extends StatelessWidget {
               ),
               FilledButton.tonalIcon(
                 onPressed: onLearn,
-                icon: const Icon(Icons.psychology_outlined),
+                icon: const Icon(Symbols.psychology_rounded),
                 label: const Text('Learn from mistakes'),
               ),
             ],
@@ -324,13 +325,13 @@ class ReviewMoveList extends StatelessWidget {
                   IconButton(
                     tooltip: 'Previous moves',
                     onPressed: first == 0 ? null : () => onSelect(first),
-                    icon: const Icon(Icons.chevron_left),
+                    icon: const Icon(Symbols.chevron_left_rounded),
                   ),
                   Text('Half-moves ${first + 1}–$end of $count'),
                   IconButton(
                     tooltip: 'More moves',
                     onPressed: end == count ? null : () => onSelect(end + 1),
-                    icon: const Icon(Icons.chevron_right),
+                    icon: const Icon(Symbols.chevron_right_rounded),
                   ),
                 ],
               ),

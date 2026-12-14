@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -391,7 +392,7 @@ class _GameReviewScreenState extends ConsumerState<GameReviewScreen>
               ? IconButton(
                   onPressed: () => _goTo(_ply),
                   tooltip: 'Back to review',
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const Icon(Symbols.arrow_back_rounded),
                 )
               : null,
           actions: [
@@ -399,7 +400,7 @@ class _GameReviewScreenState extends ConsumerState<GameReviewScreen>
               IconButton(
                 tooltip: 'Export annotated PGN',
                 onPressed: _sharing ? null : () => _shareReview(_review!),
-                icon: const Icon(Icons.share_outlined),
+                icon: const Icon(Symbols.share_rounded),
               ),
             PopupMenuButton<String>(
               tooltip: 'Review options',
@@ -523,12 +524,12 @@ class _GameReviewScreenState extends ConsumerState<GameReviewScreen>
               IconButton(
                 tooltip: 'First position',
                 onPressed: cursor == 0 ? null : () => _moveCursor(-cursor),
-                icon: const Icon(Icons.first_page),
+                icon: const Icon(Symbols.first_page_rounded),
               ),
               IconButton(
                 tooltip: 'Previous position',
                 onPressed: cursor == 0 ? null : () => _moveCursor(-1),
-                icon: const Icon(Icons.chevron_left),
+                icon: const Icon(Symbols.chevron_left_rounded),
               ),
               Flexible(
                 child: Padding(
@@ -545,21 +546,21 @@ class _GameReviewScreenState extends ConsumerState<GameReviewScreen>
               IconButton(
                 tooltip: 'Next position',
                 onPressed: cursor == last ? null : () => _moveCursor(1),
-                icon: const Icon(Icons.chevron_right),
+                icon: const Icon(Symbols.chevron_right_rounded),
               ),
               IconButton(
                 tooltip: 'Last position',
                 onPressed: cursor == last
                     ? null
                     : () => _moveCursor(last - cursor),
-                icon: const Icon(Icons.last_page),
+                icon: const Icon(Symbols.last_page_rounded),
               ),
             ],
           ),
           if (variation != null)
             TextButton.icon(
               onPressed: () => _goTo(_ply),
-              icon: const Icon(Icons.undo),
+              icon: const Icon(Symbols.undo_rounded),
               label: const Text('Return to game'),
             ),
         ],
@@ -612,7 +613,7 @@ class _GameReviewScreenState extends ConsumerState<GameReviewScreen>
         if (_canAnalyzeGame)
           OutlinedButton.icon(
             onPressed: _busy ? null : _analyzeGame,
-            icon: const Icon(Icons.insights),
+            icon: const Icon(Symbols.insights_rounded),
             label: const Text('Analyze game'),
           ),
       ],
@@ -629,14 +630,14 @@ class _GameReviewScreenState extends ConsumerState<GameReviewScreen>
               onPressed: previousMoment == null
                   ? null
                   : () => _goTo(previousMoment.ply),
-              icon: const Icon(Icons.skip_previous),
+              icon: const Icon(Symbols.skip_previous_rounded),
               label: const Text('Previous key move'),
             ),
             TextButton.icon(
               onPressed: nextMoment == null
                   ? null
                   : () => _goTo(nextMoment.ply),
-              icon: const Icon(Icons.skip_next),
+              icon: const Icon(Symbols.skip_next_rounded),
               label: const Text('Next key move'),
             ),
           ],
@@ -674,7 +675,7 @@ class _GameReviewScreenState extends ConsumerState<GameReviewScreen>
       if (!_position.isGameOver && _positionAnalysis == null)
         OutlinedButton.icon(
           onPressed: _busy ? null : _analyzePosition,
-          icon: const Icon(Icons.analytics_outlined),
+          icon: const Icon(Symbols.analytics_rounded),
           label: Text(
             _busy && progress == null
                 ? 'Analyzing position…'

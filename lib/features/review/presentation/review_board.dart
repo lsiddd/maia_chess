@@ -96,6 +96,7 @@ class _ReviewBoardState extends State<ReviewBoard> {
                 suggestion,
                 widget.orientation,
                 Theme.of(context).colorScheme.primary,
+                Theme.of(context).colorScheme.shadow,
               ),
             ),
     );
@@ -118,11 +119,17 @@ NormalMove? reviewBoardMove(Chess position, String? uci) {
 }
 
 class _SuggestionPainter extends CustomPainter {
-  const _SuggestionPainter(this.move, this.orientation, this.color);
+  const _SuggestionPainter(
+    this.move,
+    this.orientation,
+    this.color,
+    this.shadow,
+  );
 
   final NormalMove move;
   final Side orientation;
   final Color color;
+  final Color shadow;
 
   Offset _center(Square square, double cell) {
     final file = square.file.value;
@@ -148,7 +155,7 @@ class _SuggestionPainter extends CustomPainter {
       ..lineTo((base - normal * cell * .16).dx, (base - normal * cell * .16).dy)
       ..close();
     final outline = Paint()
-      ..color = Colors.black54
+      ..color = shadow.withValues(alpha: .54)
       ..strokeWidth = cell * .14
       ..strokeCap = StrokeCap.round;
     final fill = Paint()
@@ -164,5 +171,6 @@ class _SuggestionPainter extends CustomPainter {
   bool shouldRepaint(_SuggestionPainter oldDelegate) =>
       move != oldDelegate.move ||
       orientation != oldDelegate.orientation ||
-      color != oldDelegate.color;
+      color != oldDelegate.color ||
+      shadow != oldDelegate.shadow;
 }

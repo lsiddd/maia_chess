@@ -6,13 +6,14 @@ import '../../../core/theming/app_theme.dart';
 import '../application/game_clock.dart';
 
 class GameClocks extends ConsumerWidget {
-  const GameClocks({super.key, required this.orientation});
+  const GameClocks({super.key, required this.orientation, this.frozen});
+  final ClockReading? frozen;
 
   final Side orientation;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final clock = ref.watch(gameClockProvider);
+    final clock = frozen ?? ref.watch(gameClockProvider);
     if (clock == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -62,11 +63,6 @@ class _ClockFace extends StatelessWidget {
               ? theme.colorScheme.primaryContainer
               : theme.colorScheme.surfaceContainer,
           borderRadius: BorderRadius.circular(AppRadius.small),
-          border: Border.all(
-            color: active
-                ? theme.colorScheme.primary
-                : theme.colorScheme.outlineVariant,
-          ),
         ),
         child: MediaQuery.textScalerOf(context).scale(14) >= 22
             ? Tooltip(
@@ -79,9 +75,7 @@ class _ClockFace extends StatelessWidget {
                       height: 10,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: side == Side.white
-                            ? Colors.white
-                            : const Color(0xFF202D26),
+                        color: side == Side.white ? Colors.white : Colors.black,
                         border: Border.all(color: theme.colorScheme.outline),
                       ),
                     ),
