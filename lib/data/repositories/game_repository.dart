@@ -131,6 +131,11 @@ class GameSummary {
     required this.levelRating,
     required this.playerSide,
     required this.moveCount,
+    this.currentFen,
+    this.lastUci,
+    this.lastSan,
+    this.whiteTimeMs,
+    this.blackTimeMs,
   });
   final String id;
   final DateTime lastModifiedAtUtc;
@@ -141,6 +146,12 @@ class GameSummary {
   final int? levelRating;
   final Side? playerSide;
   final int moveCount;
+  // Only the active projection needs position and clock data.
+  final String? currentFen;
+  final String? lastUci;
+  final String? lastSan;
+  final int? whiteTimeMs;
+  final int? blackTimeMs;
 
   factory GameSummary.fromGame(StoredGame game) => GameSummary(
     id: game.id,
@@ -152,12 +163,20 @@ class GameSummary {
     levelRating: game.levelRating,
     playerSide: game.playerSide,
     moveCount: game.moves.length,
+    currentFen: game.currentFen,
+    lastUci: game.moves.lastOrNull?.uci,
+    lastSan: game.moves.lastOrNull?.san,
+    whiteTimeMs: game.clockEnabled ? game.whiteTimeMs : null,
+    blackTimeMs: game.clockEnabled ? game.blackTimeMs : null,
   );
 }
 
 abstract interface class GameRepository {
   Stream<List<GameSummary>> watchLibrarySummaries({
     required int limit,
+    int? levelRating,
+    StoredGameResult? result,
+    bool ratedOnly = false,
     int offset = 0,
   });
   Stream<GameSummary?> watchActiveSummary();

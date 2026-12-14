@@ -234,6 +234,9 @@ class _SingleGameRepository implements GameRepository {
   @override
   Stream<List<GameSummary>> watchLibrarySummaries({
     required int limit,
+    int? levelRating,
+    StoredGameResult? result,
+    bool ratedOnly = false,
     int offset = 0,
   }) => watchLibrary(
     limit: limit,

@@ -13,6 +13,13 @@ import '../repositories/game_repository.dart';
 
 part 'app_database.g.dart';
 
+/// The profile, library filter and performance screen must always agree.
+/// All three queries read from the games table without joins.
+const ratedGameSql = """
+ "status" = 'completed' AND "evaluated" = 1
+ AND "level_rating" IS NOT NULL AND "player_side" IS NOT NULL
+ AND "result" IN ('whiteWin','blackWin','draw')""";
+
 @DataClassName('GameRow')
 @TableIndex(
   name: 'games_status_modified',
@@ -96,6 +103,10 @@ class AppSettings extends Table {
   TextColumn get themeMode => text().withDefault(const Constant('system'))();
   BoolColumn get defaultClockEnabled =>
       boolean().withDefault(const Constant(false))();
+  IntColumn get defaultLevelRating =>
+      integer().withDefault(const Constant(600))();
+  IntColumn get defaultIncrementSeconds =>
+      integer().withDefault(const Constant(0))();
   IntColumn get defaultTimeMinutes =>
       integer().withDefault(const Constant(10))();
   DateTimeColumn get updatedAtUtc => dateTime()();
@@ -116,7 +127,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.connect(DatabaseConnection super.connection);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -146,14 +157,55 @@ class AppDatabase extends _$AppDatabase {
           "UPDATE app_settings SET piece_set = 'cburnett' WHERE piece_set = 'classic'",
         );
       }
-      // The old rolling totals cannot identify the side of a win.
-      await migrator.drop(difficultyProgress);
-      await migrator.createTable(difficultyProgress);
-      if (from < 5) {
-        await _seedDefaults();
-        await _rebuildDerivedState();
-      } else {
-        await _rebuildCampaignProgress();
+      if (from < 8) {
+        await migrator.addColumn(appSettings, appSettings.defaultLevelRating);
+        await migrator.addColumn(
+          appSettings,
+          appSettings.defaultIncrementSeconds,
+        );
+      }
+      if (from < 7) {
+        // The old rolling totals cannot identify the side of a win.
+        await migrator.drop(difficultyProgress);
+        await migrator.createTable(difficultyProgress);
+        if (from < 5) {
+          await _seedDefaults();
+          await _rebuildDerivedState();
+        } else {
+          await _rebuildCampaignProgress();
+        }
+      }
+      if (from < 8) {
+        final latest =
+            await (select(games)
+                  ..where(
+                    (g) =>
+                        g.levelRating.isIn(
+                          DifficultyLevel.all.map((d) => d.rating),
+                        ) &
+                        g.playerSide.isNotNull() &
+                        g.campaignMode.equals(false) &
+                        (g.termination.isNull() |
+                            g.termination.equals('imported').not()),
+                  )
+                  ..orderBy([
+                    (g) => OrderingTerm.desc(g.startedAtUtc),
+                    (g) => OrderingTerm.desc(g.id),
+                  ])
+                  ..limit(1))
+                .getSingleOrNull();
+        if (latest != null) {
+          await update(appSettings).write(
+            AppSettingsCompanion(
+              defaultLevelRating: Value(latest.levelRating!),
+              defaultClockEnabled: Value(latest.clockEnabled),
+              defaultTimeMinutes: Value(
+                (latest.initialTimeMs ?? 600000) ~/ 60000,
+              ),
+              defaultIncrementSeconds: Value(latest.incrementMs ~/ 1000),
+            ),
+          );
+        }
       }
     }),
     beforeOpen: (details) async {

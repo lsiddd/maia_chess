@@ -2,6 +2,8 @@ import 'dart:io' as io;
 
 import 'package:dartchess/dartchess.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:maia_chess/data/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:maia_chess/data/local/app_database.dart';
@@ -74,7 +76,7 @@ void main() {
             .map((row) => row.read<int>('foreign_keys'))
             .getSingle();
 
-        expect(version, 7);
+        expect(version, 8);
         expect(
           tables,
           containsAll([
@@ -190,7 +192,7 @@ void main() {
             .get();
         final progress = await DriftProgressRepository(migrated).getAll();
 
-        expect(version, 7);
+        expect(version, 8);
         expect(columns, containsAll(['white_wins', 'black_wins']));
         expect(progress, hasLength(16));
         expect(progress.first.unlocked, isTrue);
@@ -298,6 +300,12 @@ void main() {
           );
           await legacy.customStatement(
             'INSERT INTO difficulty_progress VALUES (600, 2, 2, 1, 0), (800, 0, 0, 1, 0)',
+          );
+          await legacy.customStatement(
+            'ALTER TABLE app_settings DROP COLUMN default_level_rating',
+          );
+          await legacy.customStatement(
+            'ALTER TABLE app_settings DROP COLUMN default_increment_seconds',
           );
           await legacy.customStatement('PRAGMA user_version = 6');
         } finally {
@@ -477,6 +485,33 @@ void main() {
       final stats = await DriftStatsRepository(database).get();
       expect(stats.evaluatedGames, 3);
       expect(stats.ratingHistory, hasLength(3));
+      final container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
+      );
+      addTearDown(container.dispose);
+      final record = await container.read(opponentRecordProvider(1100).future);
+      expect(record.score.wins, stats.resultsByLevel[1100]!.wins);
+      expect(record.score.losses, stats.resultsByLevel[1100]!.losses);
+      expect(record.lastResult, PlayerGameOutcome.loss);
+      final assisted = await container.read(
+        opponentRecordProvider(1900).future,
+      );
+      expect(assisted.score.total, 0);
+      expect(assisted.lastResult, isNull);
+      final rated = await games
+          .watchLibrarySummaries(limit: 10, levelRating: 1100, ratedOnly: true)
+          .first;
+      expect(rated.map((g) => g.id), ['b-loss', 'a-win']);
+      final filtered = await games
+          .watchLibrarySummaries(
+            limit: 1,
+            offset: 1,
+            result: StoredGameResult.whiteWin,
+            ratedOnly: true,
+          )
+          .first;
+      expect(filtered.single.id, 'a-win');
+      expect(rated.first.currentFen, isNull);
       expect(stats.resultsByLevel[1100]?.wins, 1);
       expect(stats.resultsByLevel[1100]?.losses, 1);
       expect(stats.resultsByLevel[1500]?.draws, 1);
@@ -618,6 +653,25 @@ void main() {
       expect(progress[1].unlocked, isFalse);
     });
 
+    test(
+      'active summary contains the actual board and one last move',
+      () async {
+        final game = _ongoingGame(
+          'paused',
+          ['e2e4', 'c7c5'],
+          levelRating: 1600,
+          playerSide: Side.black,
+        );
+        await games.beginGame(game);
+        final summary = (await games.watchActiveSummary().first)!;
+        expect(summary.playerSide, Side.black);
+        expect(summary.currentFen, game.currentFen);
+        expect(summary.lastSan, 'c5');
+        expect(summary.lastUci, 'c7c5');
+        expect(summary.moveCount, 2);
+      },
+    );
+
     test('settings are typed and persisted', () async {
       final repository = DriftSettingsRepository(database);
       const settings = StoredAppSettings(
@@ -627,6 +681,8 @@ void main() {
         themeMode: StoredThemeMode.dark,
         defaultClockEnabled: true,
         defaultTimeMinutes: 15,
+        defaultIncrementSeconds: 10,
+        defaultLevelRating: 1600,
       );
       await repository.save(settings);
 
@@ -638,6 +694,8 @@ void main() {
       expect(restored.pieceSet, StoredPieceSet.cburnett);
       expect(restored.defaultClockEnabled, isTrue);
       expect(restored.defaultTimeMinutes, 15);
+      expect(restored.defaultLevelRating, 1600);
+      expect(restored.defaultIncrementSeconds, 10);
     });
   });
 

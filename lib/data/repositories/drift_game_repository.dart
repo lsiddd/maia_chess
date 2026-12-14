@@ -12,12 +12,21 @@ class DriftGameRepository implements GameRepository {
   @override
   Stream<List<GameSummary>> watchLibrarySummaries({
     required int limit,
+    int? levelRating,
+    StoredGameResult? result,
+    bool ratedOnly = false,
     int offset = 0,
   }) {
     if (limit < 1 || limit > 500 || offset < 0) {
       throw ArgumentError('Invalid library page bounds.');
     }
-    return _summaries(limit: limit, offset: offset);
+    return _summaries(
+      limit: limit,
+      offset: offset,
+      levelRating: levelRating,
+      result: result,
+      ratedOnly: ratedOnly,
+    );
   }
 
   @override
@@ -30,42 +39,71 @@ class DriftGameRepository implements GameRepository {
   Stream<List<GameSummary>> _summaries({
     required int limit,
     required int offset,
+    int? levelRating,
+    StoredGameResult? result,
+    bool ratedOnly = false,
     bool active = false,
-  }) => _db
-      .customSelect(
-        """SELECT g.id, g.last_modified_at_utc, g.status, g.result,
+  }) {
+    final conditions = [
+      if (active) "g.status = 'ongoing'",
+      if (levelRating != null) 'g.level_rating = ?',
+      if (result != null) 'g.result = ?',
+      if (ratedOnly) ratedGameSql,
+    ];
+    const position = """g.current_fen, g.white_time_ms, g.black_time_ms,
+      (SELECT uci FROM game_moves WHERE game_id = g.id ORDER BY ply DESC LIMIT 1) AS last_uci,
+      (SELECT san FROM game_moves WHERE game_id = g.id ORDER BY ply DESC LIMIT 1) AS last_san,""";
+    return _db
+        .customSelect(
+          """SELECT g.id, g.last_modified_at_utc, g.status, g.result,
       g.evaluated, g.campaign_mode, g.level_rating, g.player_side,
+      ${active ? position : ''}
       (SELECT COUNT(*) FROM game_moves m WHERE m.game_id = g.id) AS move_count
-      FROM games g ${active ? "WHERE g.status = 'ongoing'" : ''}
+      FROM games g ${conditions.isEmpty ? '' : 'WHERE ${conditions.join(" AND ")}'}
       ORDER BY g.last_modified_at_utc DESC, g.id DESC LIMIT ? OFFSET ?""",
-        variables: [Variable.withInt(limit), Variable.withInt(offset)],
-        readsFrom: {_db.games, _db.gameMoves},
-      )
-      .watch()
-      .map(
-        (rows) => rows
-            .map((row) {
-              final side = row.readNullable<String>('player_side');
-              return GameSummary(
-                id: row.read<String>('id'),
-                lastModifiedAtUtc: row
-                    .read<DateTime>('last_modified_at_utc')
-                    .toUtc(),
-                status: StoredGameStatus.values.byName(
-                  row.read<String>('status'),
-                ),
-                result: StoredGameResult.values.byName(
-                  row.read<String>('result'),
-                ),
-                evaluated: row.read<bool>('evaluated'),
-                campaignMode: row.read<bool>('campaign_mode'),
-                levelRating: row.readNullable<int>('level_rating'),
-                playerSide: side == null ? null : Side.values.byName(side),
-                moveCount: row.read<int>('move_count'),
-              );
-            })
-            .toList(growable: false),
-      );
+          variables: [
+            if (levelRating != null) Variable.withInt(levelRating),
+            if (result != null) Variable.withString(result.name),
+            Variable.withInt(limit),
+            Variable.withInt(offset),
+          ],
+          readsFrom: {_db.games, _db.gameMoves},
+        )
+        .watch()
+        .map(
+          (rows) => rows
+              .map((row) {
+                final side = row.readNullable<String>('player_side');
+                return GameSummary(
+                  id: row.read<String>('id'),
+                  lastModifiedAtUtc: row
+                      .read<DateTime>('last_modified_at_utc')
+                      .toUtc(),
+                  status: StoredGameStatus.values.byName(
+                    row.read<String>('status'),
+                  ),
+                  result: StoredGameResult.values.byName(
+                    row.read<String>('result'),
+                  ),
+                  evaluated: row.read<bool>('evaluated'),
+                  campaignMode: row.read<bool>('campaign_mode'),
+                  levelRating: row.readNullable<int>('level_rating'),
+                  playerSide: side == null ? null : Side.values.byName(side),
+                  currentFen: active ? row.read<String>('current_fen') : null,
+                  lastUci: active ? row.readNullable<String>('last_uci') : null,
+                  lastSan: active ? row.readNullable<String>('last_san') : null,
+                  whiteTimeMs: active
+                      ? row.readNullable<int>('white_time_ms')
+                      : null,
+                  blackTimeMs: active
+                      ? row.readNullable<int>('black_time_ms')
+                      : null,
+                  moveCount: row.read<int>('move_count'),
+                );
+              })
+              .toList(growable: false),
+        );
+  }
 
   @override
   Stream<List<StoredGame>> watchLibrary({int? limit, int offset = 0}) {

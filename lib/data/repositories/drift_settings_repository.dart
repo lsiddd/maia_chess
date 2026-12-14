@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../core/constants/difficulty_levels.dart';
 import '../../core/theming/board_theme.dart';
 import '../local/app_database.dart';
 import 'settings_repository.dart';
@@ -26,11 +27,13 @@ class DriftSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> save(StoredAppSettings settings) async {
-    if (settings.defaultTimeMinutes <= 0) {
+    settings.timeControl.validate();
+    if (!DifficultyLevel.all.any(
+      (d) => d.rating == settings.defaultLevelRating,
+    )) {
       throw ArgumentError.value(
-        settings.defaultTimeMinutes,
-        'defaultTimeMinutes',
-        'must be positive',
+        settings.defaultLevelRating,
+        'defaultLevelRating',
       );
     }
     await _db
@@ -44,6 +47,8 @@ class DriftSettingsRepository implements SettingsRepository {
             boardTheme: Value(settings.boardTheme.name),
             themeMode: Value(settings.themeMode.name),
             defaultClockEnabled: Value(settings.defaultClockEnabled),
+            defaultLevelRating: Value(settings.defaultLevelRating),
+            defaultIncrementSeconds: Value(settings.defaultIncrementSeconds),
             defaultTimeMinutes: Value(settings.defaultTimeMinutes),
             updatedAtUtc: DateTime.now().toUtc(),
           ),
@@ -58,6 +63,8 @@ class DriftSettingsRepository implements SettingsRepository {
       boardTheme: BoardTheme.values.byName(row.boardTheme),
       themeMode: StoredThemeMode.values.byName(row.themeMode),
       defaultClockEnabled: row.defaultClockEnabled,
+      defaultLevelRating: row.defaultLevelRating,
+      defaultIncrementSeconds: row.defaultIncrementSeconds,
       defaultTimeMinutes: row.defaultTimeMinutes,
     );
   }

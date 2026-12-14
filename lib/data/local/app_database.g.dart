@@ -2332,6 +2332,29 @@ class $AppSettingsTable extends AppSettings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _defaultLevelRatingMeta =
+      const VerificationMeta('defaultLevelRating');
+  @override
+  late final GeneratedColumn<int> defaultLevelRating = GeneratedColumn<int>(
+    'default_level_rating',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(600),
+  );
+  static const VerificationMeta _defaultIncrementSecondsMeta =
+      const VerificationMeta('defaultIncrementSeconds');
+  @override
+  late final GeneratedColumn<int> defaultIncrementSeconds =
+      GeneratedColumn<int>(
+        'default_increment_seconds',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      );
   static const VerificationMeta _defaultTimeMinutesMeta =
       const VerificationMeta('defaultTimeMinutes');
   @override
@@ -2363,6 +2386,8 @@ class $AppSettingsTable extends AppSettings
     boardTheme,
     themeMode,
     defaultClockEnabled,
+    defaultLevelRating,
+    defaultIncrementSeconds,
     defaultTimeMinutes,
     updatedAtUtc,
   ];
@@ -2426,6 +2451,24 @@ class $AppSettingsTable extends AppSettings
         ),
       );
     }
+    if (data.containsKey('default_level_rating')) {
+      context.handle(
+        _defaultLevelRatingMeta,
+        defaultLevelRating.isAcceptableOrUnknown(
+          data['default_level_rating']!,
+          _defaultLevelRatingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('default_increment_seconds')) {
+      context.handle(
+        _defaultIncrementSecondsMeta,
+        defaultIncrementSeconds.isAcceptableOrUnknown(
+          data['default_increment_seconds']!,
+          _defaultIncrementSecondsMeta,
+        ),
+      );
+    }
     if (data.containsKey('default_time_minutes')) {
       context.handle(
         _defaultTimeMinutesMeta,
@@ -2483,6 +2526,14 @@ class $AppSettingsTable extends AppSettings
         DriftSqlType.bool,
         data['${effectivePrefix}default_clock_enabled'],
       )!,
+      defaultLevelRating: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_level_rating'],
+      )!,
+      defaultIncrementSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_increment_seconds'],
+      )!,
       defaultTimeMinutes: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}default_time_minutes'],
@@ -2508,6 +2559,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   final String boardTheme;
   final String themeMode;
   final bool defaultClockEnabled;
+  final int defaultLevelRating;
+  final int defaultIncrementSeconds;
   final int defaultTimeMinutes;
   final DateTime updatedAtUtc;
   const AppSettingsRow({
@@ -2518,6 +2571,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.boardTheme,
     required this.themeMode,
     required this.defaultClockEnabled,
+    required this.defaultLevelRating,
+    required this.defaultIncrementSeconds,
     required this.defaultTimeMinutes,
     required this.updatedAtUtc,
   });
@@ -2531,6 +2586,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     map['board_theme'] = Variable<String>(boardTheme);
     map['theme_mode'] = Variable<String>(themeMode);
     map['default_clock_enabled'] = Variable<bool>(defaultClockEnabled);
+    map['default_level_rating'] = Variable<int>(defaultLevelRating);
+    map['default_increment_seconds'] = Variable<int>(defaultIncrementSeconds);
     map['default_time_minutes'] = Variable<int>(defaultTimeMinutes);
     map['updated_at_utc'] = Variable<DateTime>(updatedAtUtc);
     return map;
@@ -2545,6 +2602,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       boardTheme: Value(boardTheme),
       themeMode: Value(themeMode),
       defaultClockEnabled: Value(defaultClockEnabled),
+      defaultLevelRating: Value(defaultLevelRating),
+      defaultIncrementSeconds: Value(defaultIncrementSeconds),
       defaultTimeMinutes: Value(defaultTimeMinutes),
       updatedAtUtc: Value(updatedAtUtc),
     );
@@ -2567,6 +2626,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       defaultClockEnabled: serializer.fromJson<bool>(
         json['defaultClockEnabled'],
       ),
+      defaultLevelRating: serializer.fromJson<int>(json['defaultLevelRating']),
+      defaultIncrementSeconds: serializer.fromJson<int>(
+        json['defaultIncrementSeconds'],
+      ),
       defaultTimeMinutes: serializer.fromJson<int>(json['defaultTimeMinutes']),
       updatedAtUtc: serializer.fromJson<DateTime>(json['updatedAtUtc']),
     );
@@ -2582,6 +2645,10 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'boardTheme': serializer.toJson<String>(boardTheme),
       'themeMode': serializer.toJson<String>(themeMode),
       'defaultClockEnabled': serializer.toJson<bool>(defaultClockEnabled),
+      'defaultLevelRating': serializer.toJson<int>(defaultLevelRating),
+      'defaultIncrementSeconds': serializer.toJson<int>(
+        defaultIncrementSeconds,
+      ),
       'defaultTimeMinutes': serializer.toJson<int>(defaultTimeMinutes),
       'updatedAtUtc': serializer.toJson<DateTime>(updatedAtUtc),
     };
@@ -2595,6 +2662,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     String? boardTheme,
     String? themeMode,
     bool? defaultClockEnabled,
+    int? defaultLevelRating,
+    int? defaultIncrementSeconds,
     int? defaultTimeMinutes,
     DateTime? updatedAtUtc,
   }) => AppSettingsRow(
@@ -2605,6 +2674,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     boardTheme: boardTheme ?? this.boardTheme,
     themeMode: themeMode ?? this.themeMode,
     defaultClockEnabled: defaultClockEnabled ?? this.defaultClockEnabled,
+    defaultLevelRating: defaultLevelRating ?? this.defaultLevelRating,
+    defaultIncrementSeconds:
+        defaultIncrementSeconds ?? this.defaultIncrementSeconds,
     defaultTimeMinutes: defaultTimeMinutes ?? this.defaultTimeMinutes,
     updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
   );
@@ -2625,6 +2697,12 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       defaultClockEnabled: data.defaultClockEnabled.present
           ? data.defaultClockEnabled.value
           : this.defaultClockEnabled,
+      defaultLevelRating: data.defaultLevelRating.present
+          ? data.defaultLevelRating.value
+          : this.defaultLevelRating,
+      defaultIncrementSeconds: data.defaultIncrementSeconds.present
+          ? data.defaultIncrementSeconds.value
+          : this.defaultIncrementSeconds,
       defaultTimeMinutes: data.defaultTimeMinutes.present
           ? data.defaultTimeMinutes.value
           : this.defaultTimeMinutes,
@@ -2644,6 +2722,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('boardTheme: $boardTheme, ')
           ..write('themeMode: $themeMode, ')
           ..write('defaultClockEnabled: $defaultClockEnabled, ')
+          ..write('defaultLevelRating: $defaultLevelRating, ')
+          ..write('defaultIncrementSeconds: $defaultIncrementSeconds, ')
           ..write('defaultTimeMinutes: $defaultTimeMinutes, ')
           ..write('updatedAtUtc: $updatedAtUtc')
           ..write(')'))
@@ -2659,6 +2739,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     boardTheme,
     themeMode,
     defaultClockEnabled,
+    defaultLevelRating,
+    defaultIncrementSeconds,
     defaultTimeMinutes,
     updatedAtUtc,
   );
@@ -2673,6 +2755,8 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.boardTheme == this.boardTheme &&
           other.themeMode == this.themeMode &&
           other.defaultClockEnabled == this.defaultClockEnabled &&
+          other.defaultLevelRating == this.defaultLevelRating &&
+          other.defaultIncrementSeconds == this.defaultIncrementSeconds &&
           other.defaultTimeMinutes == this.defaultTimeMinutes &&
           other.updatedAtUtc == this.updatedAtUtc);
 }
@@ -2685,6 +2769,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<String> boardTheme;
   final Value<String> themeMode;
   final Value<bool> defaultClockEnabled;
+  final Value<int> defaultLevelRating;
+  final Value<int> defaultIncrementSeconds;
   final Value<int> defaultTimeMinutes;
   final Value<DateTime> updatedAtUtc;
   const AppSettingsCompanion({
@@ -2695,6 +2781,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.boardTheme = const Value.absent(),
     this.themeMode = const Value.absent(),
     this.defaultClockEnabled = const Value.absent(),
+    this.defaultLevelRating = const Value.absent(),
+    this.defaultIncrementSeconds = const Value.absent(),
     this.defaultTimeMinutes = const Value.absent(),
     this.updatedAtUtc = const Value.absent(),
   });
@@ -2706,6 +2794,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.boardTheme = const Value.absent(),
     this.themeMode = const Value.absent(),
     this.defaultClockEnabled = const Value.absent(),
+    this.defaultLevelRating = const Value.absent(),
+    this.defaultIncrementSeconds = const Value.absent(),
     this.defaultTimeMinutes = const Value.absent(),
     required DateTime updatedAtUtc,
   }) : updatedAtUtc = Value(updatedAtUtc);
@@ -2717,6 +2807,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<String>? boardTheme,
     Expression<String>? themeMode,
     Expression<bool>? defaultClockEnabled,
+    Expression<int>? defaultLevelRating,
+    Expression<int>? defaultIncrementSeconds,
     Expression<int>? defaultTimeMinutes,
     Expression<DateTime>? updatedAtUtc,
   }) {
@@ -2731,6 +2823,10 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
       if (themeMode != null) 'theme_mode': themeMode,
       if (defaultClockEnabled != null)
         'default_clock_enabled': defaultClockEnabled,
+      if (defaultLevelRating != null)
+        'default_level_rating': defaultLevelRating,
+      if (defaultIncrementSeconds != null)
+        'default_increment_seconds': defaultIncrementSeconds,
       if (defaultTimeMinutes != null)
         'default_time_minutes': defaultTimeMinutes,
       if (updatedAtUtc != null) 'updated_at_utc': updatedAtUtc,
@@ -2745,6 +2841,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<String>? boardTheme,
     Value<String>? themeMode,
     Value<bool>? defaultClockEnabled,
+    Value<int>? defaultLevelRating,
+    Value<int>? defaultIncrementSeconds,
     Value<int>? defaultTimeMinutes,
     Value<DateTime>? updatedAtUtc,
   }) {
@@ -2757,6 +2855,9 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
       boardTheme: boardTheme ?? this.boardTheme,
       themeMode: themeMode ?? this.themeMode,
       defaultClockEnabled: defaultClockEnabled ?? this.defaultClockEnabled,
+      defaultLevelRating: defaultLevelRating ?? this.defaultLevelRating,
+      defaultIncrementSeconds:
+          defaultIncrementSeconds ?? this.defaultIncrementSeconds,
       defaultTimeMinutes: defaultTimeMinutes ?? this.defaultTimeMinutes,
       updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
     );
@@ -2788,6 +2889,14 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
     if (defaultClockEnabled.present) {
       map['default_clock_enabled'] = Variable<bool>(defaultClockEnabled.value);
     }
+    if (defaultLevelRating.present) {
+      map['default_level_rating'] = Variable<int>(defaultLevelRating.value);
+    }
+    if (defaultIncrementSeconds.present) {
+      map['default_increment_seconds'] = Variable<int>(
+        defaultIncrementSeconds.value,
+      );
+    }
     if (defaultTimeMinutes.present) {
       map['default_time_minutes'] = Variable<int>(defaultTimeMinutes.value);
     }
@@ -2807,6 +2916,8 @@ class AppSettingsCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('boardTheme: $boardTheme, ')
           ..write('themeMode: $themeMode, ')
           ..write('defaultClockEnabled: $defaultClockEnabled, ')
+          ..write('defaultLevelRating: $defaultLevelRating, ')
+          ..write('defaultIncrementSeconds: $defaultIncrementSeconds, ')
           ..write('defaultTimeMinutes: $defaultTimeMinutes, ')
           ..write('updatedAtUtc: $updatedAtUtc')
           ..write(')'))
@@ -4435,6 +4546,8 @@ typedef $$AppSettingsTableCreateCompanionBuilder =
       Value<String> boardTheme,
       Value<String> themeMode,
       Value<bool> defaultClockEnabled,
+      Value<int> defaultLevelRating,
+      Value<int> defaultIncrementSeconds,
       Value<int> defaultTimeMinutes,
       required DateTime updatedAtUtc,
     });
@@ -4447,6 +4560,8 @@ typedef $$AppSettingsTableUpdateCompanionBuilder =
       Value<String> boardTheme,
       Value<String> themeMode,
       Value<bool> defaultClockEnabled,
+      Value<int> defaultLevelRating,
+      Value<int> defaultIncrementSeconds,
       Value<int> defaultTimeMinutes,
       Value<DateTime> updatedAtUtc,
     });
@@ -4492,6 +4607,16 @@ class $$AppSettingsTableFilterComposer
 
   ColumnFilters<bool> get defaultClockEnabled => $composableBuilder(
     column: $table.defaultClockEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get defaultLevelRating => $composableBuilder(
+    column: $table.defaultLevelRating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get defaultIncrementSeconds => $composableBuilder(
+    column: $table.defaultIncrementSeconds,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4550,6 +4675,16 @@ class $$AppSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get defaultLevelRating => $composableBuilder(
+    column: $table.defaultLevelRating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get defaultIncrementSeconds => $composableBuilder(
+    column: $table.defaultIncrementSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get defaultTimeMinutes => $composableBuilder(
     column: $table.defaultTimeMinutes,
     builder: (column) => ColumnOrderings(column),
@@ -4596,6 +4731,16 @@ class $$AppSettingsTableAnnotationComposer
 
   GeneratedColumn<bool> get defaultClockEnabled => $composableBuilder(
     column: $table.defaultClockEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get defaultLevelRating => $composableBuilder(
+    column: $table.defaultLevelRating,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get defaultIncrementSeconds => $composableBuilder(
+    column: $table.defaultIncrementSeconds,
     builder: (column) => column,
   );
 
@@ -4648,6 +4793,8 @@ class $$AppSettingsTableTableManager
                 Value<String> boardTheme = const Value.absent(),
                 Value<String> themeMode = const Value.absent(),
                 Value<bool> defaultClockEnabled = const Value.absent(),
+                Value<int> defaultLevelRating = const Value.absent(),
+                Value<int> defaultIncrementSeconds = const Value.absent(),
                 Value<int> defaultTimeMinutes = const Value.absent(),
                 Value<DateTime> updatedAtUtc = const Value.absent(),
               }) => AppSettingsCompanion(
@@ -4658,6 +4805,8 @@ class $$AppSettingsTableTableManager
                 boardTheme: boardTheme,
                 themeMode: themeMode,
                 defaultClockEnabled: defaultClockEnabled,
+                defaultLevelRating: defaultLevelRating,
+                defaultIncrementSeconds: defaultIncrementSeconds,
                 defaultTimeMinutes: defaultTimeMinutes,
                 updatedAtUtc: updatedAtUtc,
               ),
@@ -4670,6 +4819,8 @@ class $$AppSettingsTableTableManager
                 Value<String> boardTheme = const Value.absent(),
                 Value<String> themeMode = const Value.absent(),
                 Value<bool> defaultClockEnabled = const Value.absent(),
+                Value<int> defaultLevelRating = const Value.absent(),
+                Value<int> defaultIncrementSeconds = const Value.absent(),
                 Value<int> defaultTimeMinutes = const Value.absent(),
                 required DateTime updatedAtUtc,
               }) => AppSettingsCompanion.insert(
@@ -4680,6 +4831,8 @@ class $$AppSettingsTableTableManager
                 boardTheme: boardTheme,
                 themeMode: themeMode,
                 defaultClockEnabled: defaultClockEnabled,
+                defaultLevelRating: defaultLevelRating,
+                defaultIncrementSeconds: defaultIncrementSeconds,
                 defaultTimeMinutes: defaultTimeMinutes,
                 updatedAtUtc: updatedAtUtc,
               ),

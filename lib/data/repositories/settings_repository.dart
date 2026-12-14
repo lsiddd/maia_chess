@@ -1,3 +1,4 @@
+import '../../features/game/application/time_control.dart';
 import '../../core/theming/board_theme.dart';
 
 enum StoredThemeMode { system, light, dark }
@@ -12,6 +13,8 @@ class StoredAppSettings {
     this.boardTheme = BoardTheme.brown,
     this.themeMode = StoredThemeMode.system,
     this.defaultClockEnabled = false,
+    this.defaultIncrementSeconds = 0,
+    this.defaultLevelRating = 600,
     this.defaultTimeMinutes = 10,
   });
 
@@ -22,20 +25,33 @@ class StoredAppSettings {
   final StoredThemeMode themeMode;
   final bool defaultClockEnabled;
   final int defaultTimeMinutes;
+  final int defaultIncrementSeconds;
+  final int defaultLevelRating;
+
+  TimeControl get timeControl => TimeControl(
+    enabled: defaultClockEnabled,
+    minutes: defaultTimeMinutes,
+    incrementSeconds: defaultIncrementSeconds,
+  );
 
   StoredAppSettings copyWith({
     bool? showAttackedPieces,
     bool? ownAttackedPiecesOnly,
     BoardTheme? boardTheme,
     StoredThemeMode? themeMode,
+    int? defaultLevelRating,
+    TimeControl? timeControl,
   }) => StoredAppSettings(
     showAttackedPieces: showAttackedPieces ?? this.showAttackedPieces,
     ownAttackedPiecesOnly: ownAttackedPiecesOnly ?? this.ownAttackedPiecesOnly,
     pieceSet: pieceSet,
     boardTheme: boardTheme ?? this.boardTheme,
     themeMode: themeMode ?? this.themeMode,
-    defaultClockEnabled: defaultClockEnabled,
-    defaultTimeMinutes: defaultTimeMinutes,
+    defaultLevelRating: defaultLevelRating ?? this.defaultLevelRating,
+    defaultClockEnabled: timeControl?.enabled ?? defaultClockEnabled,
+    defaultIncrementSeconds:
+        timeControl?.incrementSeconds ?? defaultIncrementSeconds,
+    defaultTimeMinutes: timeControl?.minutes ?? defaultTimeMinutes,
   );
 }
 

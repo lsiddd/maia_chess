@@ -42,6 +42,15 @@ final activeGameProvider = StreamProvider<GameSummary?>(
   (ref) => ref.watch(gameRepositoryProvider).watchActiveSummary(),
 );
 
+typedef GameFilter = ({int? level, StoredGameResult? result, bool ratedOnly});
+const allGames = (level: null, result: null, ratedOnly: false);
+final gameFilterProvider = StateProvider<GameFilter>((ref) => allGames);
+
+final opponentRecordProvider = StreamProvider.autoDispose
+    .family<OpponentRecord, int>(
+      (ref, rating) => ref.watch(statsRepositoryProvider).watchOpponent(rating),
+    );
+
 const gameLibraryPageSize = 50;
 
 final gameLibraryPageProvider = StateProvider.autoDispose<int>((ref) => 0);
@@ -50,10 +59,14 @@ final gameLibraryProvider = StreamProvider.autoDispose<List<GameSummary>>((
   ref,
 ) {
   final page = ref.watch(gameLibraryPageProvider);
+  final filter = ref.watch(gameFilterProvider);
   return ref
       .watch(gameRepositoryProvider)
       .watchLibrarySummaries(
         limit: gameLibraryPageSize + 1,
+        levelRating: filter.level,
+        result: filter.result,
+        ratedOnly: filter.ratedOnly,
         offset: page * gameLibraryPageSize,
       );
 });
