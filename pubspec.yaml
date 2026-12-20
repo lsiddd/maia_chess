@@ -2,7 +2,7 @@ name: maia_chess
 description: "Offline chess against human-style Maia opponents via Maia-3 79M, with Stockfish hints and local game history."
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.3.0+1
 
 environment:
   sdk: ^3.11.5
