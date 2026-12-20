@@ -22,8 +22,20 @@ is retained for 14 days. Coverage is uploaded as `coverage-lcov`. Publication
 jobs have `contents: write`; other jobs default to read-only repository access.
 Pull requests do not run signing steps.
 
-Nightlies are titled **Maia Chess Nightly** and contain
-`maia-chess-nightly-arm64-v8a.apk` plus `SHA256SUMS`. The existing automation
+The **Maia Chess Nightly** title includes the APK build date and time in UTC.
+The build job records the timestamp as soon as the APK and lint finish.
+Both nightly and stable notes use that timestamp, even if the publication job
+is retried later. GitHub sets its own publication time when a release goes live.
+
+Editing a release in place keeps its original publication date. After the
+nightly upload, CI checks GitHub's `published_at` against the APK build time.
+If the date is stale, CI briefly marks that pre-release as a draft and
+republishes it by ID. The download link may be unavailable for those seconds.
+The script retries publication on transient failures and rejects a stale
+timestamp. A rerun with an already current date leaves the release public.
+
+Nightly downloads keep the same filenames,
+`maia-chess-nightly-arm64-v8a.apk` and `SHA256SUMS`. The workflow
 moves the `nightly` tag and updates that pre-release in place. It serialises
 publication and checks the latest `main` SHA before publishing so a superseded
 build cannot replace the newer nightly. A build-number guard also prevents a

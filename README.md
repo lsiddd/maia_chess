@@ -33,7 +33,8 @@ You'll need **Android 7.0 or newer on a 64-bit ARM device (ARM64)**. The Maia-3 
 3. Open **Maia Chess** to see the board.
 
 Want the newest development build? [Try the nightly](https://github.com/lsiddd/maia_chess/releases/tag/nightly),
-updated after verified changes to `main`, daily at 06:17 UTC, or by manual nightly dispatch.
+built after verified changes to `main`, on a daily schedule at 06:17 UTC, or on demand.
+The nightly title shows when the APK was built in UTC.
 
 ## A look inside
 
